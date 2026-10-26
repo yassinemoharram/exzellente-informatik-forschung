@@ -27,4 +27,3 @@ class SopraApplication : BoardGameApplication("SoPra Game") {
     }
 
 }
-
