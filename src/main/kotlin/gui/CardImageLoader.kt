@@ -32,9 +32,7 @@ class CardImageLoader {
      */
     val backImage: ImageVisual get() = getImageByCoordinates(2, 4)
 
-    /**
-     * Provides the card image for the given [CardSuit] and [CardValue]
-     */
+
     fun frontImageFor(suit: ResearchArea, value: ResearchTopic) =
         getImageByCoordinates(value.column, suit.row)
 
@@ -58,15 +56,17 @@ class CardImageLoader {
 
 /**
  * As the [CARDS_FILE] does not have the same ordering of suits
- * as they are in [CardSuit], this extension property provides
+ * as they are in [], this extension property provides
  * a corresponding mapping to be used when addressing the row.
  *
  */
 private val ResearchArea.row get() = when (this) {
-    ResearchArea.AI -> 0
-    ResearchArea.IT_SECURITY -> 1
-    ResearchArea.SE -> 2
-    ResearchArea.THEORETICAL -> 3
+    ResearchArea.THEORETICAL -> 0
+    ResearchArea.SE -> 1
+    ResearchArea.IT_SECURITY -> 2
+    ResearchArea.AI -> 3
+
+
 }
 
 
