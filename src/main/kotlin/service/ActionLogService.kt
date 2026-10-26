@@ -3,7 +3,7 @@ package service
 /**
  * Speichert die ausgeführten Spielaktionen.
  */
-class ActionLogService {
+class ActionLogService : AbstractRefreshingService() {
 
     private val entries = mutableListOf<String>()
 
@@ -12,6 +12,10 @@ class ActionLogService {
      */
     fun addEntry(message: String) {
         entries.add(message)
+
+        onAllRefreshables {
+            refreshAfterLogEntry()
+        }
     }
 
     /**

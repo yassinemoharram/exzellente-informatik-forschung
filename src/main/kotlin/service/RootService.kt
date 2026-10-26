@@ -6,4 +6,9 @@ package service
  * This class acts as a central hub for every other service within the application.
  *
  */
-class RootService
+class RootService{
+
+    val actionLogService = ActionLogService()
+
+}
+
