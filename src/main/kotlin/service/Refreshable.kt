@@ -10,4 +10,15 @@ package service
  *
  * @see AbstractRefreshingService
  */
-interface Refreshable
+interface Refreshable {
+
+    /**
+     * Called when the current player's action points change.
+     */
+    fun refreshAfterActionPointsChanged() {}
+
+    /**
+     * Called when the turn switches to the next player.
+     */
+    fun refreshAfterTurnChanged() {}
+}
