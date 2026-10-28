@@ -1,14 +1,28 @@
-package service
-
 
 /**
- * The root service class is responsible for managing services and the entity layer reference.
- * This class acts as a central hub for every other service within the application.
- *
+ * Central service for managing the game services.
  */
-class RootService{
+class RootService {
 
+    // Game services
+    val gameService = GameService(this)
+    val playerActionService = PlayerActionService(this)
+
+    // Action log service (US-8)
     val actionLogService = ActionLogService()
 
-}
+    // Current game
+    var currentGame: FacultyGame? = null
 
+    // Register a refreshable with all services
+    fun addRefreshable(newRefreshable: Refreshable) {
+        gameService.addRefreshable(newRefreshable)
+        playerActionService.addRefreshable(newRefreshable)
+        actionLogService.addRefreshable(newRefreshable)
+    }
+
+    // Register multiple refreshables
+    fun addRefreshables(vararg newRefreshables: Refreshable) {
+        newRefreshables.forEach { addRefreshable(it) }
+    }
+}

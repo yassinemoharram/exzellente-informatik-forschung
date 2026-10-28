@@ -21,7 +21,7 @@ class HelloScene : BoardGameScene(), Refreshable {
         height = 1080,
         posX = 0,
         posY = 0,
-        text = "Hello, SoPra!",
+        text = "Welcome to spiel",
         font = Font(size = 96)
     )
 
