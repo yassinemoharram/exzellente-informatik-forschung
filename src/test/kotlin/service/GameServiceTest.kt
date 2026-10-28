@@ -104,4 +104,45 @@ class GameServiceTest {
         assertEquals("Player 1", gameService.getCurrentFaculty().name)
         assertEquals(2, gameService.getRemainingActionPoints())
     }
+
+    /**
+     * Checks that the GUI is notified when action points change.
+     */
+    @Test
+    fun testRefreshAfterActionPointsChanged() {
+        var notificationReceived = false
+
+        val refreshable = object : Refreshable {
+            override fun refreshAfterActionPointsChanged() {
+                notificationReceived = true
+            }
+        }
+
+        gameService.addRefreshable(refreshable)
+
+        gameService.spendActionPoints(1)
+
+        assertTrue(notificationReceived)
+    }
+
+    /**
+     * Checks that the GUI is notified when the current player changes.
+     */
+    @Test
+    fun testRefreshAfterTurnChanged() {
+        var notificationReceived = false
+
+        val refreshable = object : Refreshable {
+            override fun refreshAfterTurnChanged() {
+                notificationReceived = true
+            }
+        }
+
+        gameService.addRefreshable(refreshable)
+
+        gameService.spendActionPoints(2)
+        gameService.endTurn()
+
+        assertTrue(notificationReceived)
+    }
 }
