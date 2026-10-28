@@ -19,8 +19,8 @@ class GameService(
         val game = rootService.currentGame
             ?: error("Es wurde noch kein Spiel gestartet")
 
-        // Prüft ob der Stapel überhaupt noch Karten hat
-        // Wenn nicht=> gibt es direkt eine Fehlermeldungg
+        //!!Zusätzliche Absicherung!! Also falls der Nachziehstapel leer ist
+        //Die Spielaktionen sollen vorher prüfen ob Ziehen erlaubt ist und bei ungültigen Aktionen eine Meldung in der GUI anzeigen
         check(game.drawStack.isNotEmpty()) {
             "Der Nachziehstapel ist leer"
         }
