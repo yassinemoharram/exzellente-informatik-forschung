@@ -10,6 +10,7 @@ package service
  *
  * @see AbstractRefreshingService
  */
+<<<<<<< src/main/kotlin/service/Refreshable.kt
 interface Refreshable {
 
     /**
@@ -21,4 +22,14 @@ interface Refreshable {
      * Called when the turn switches to the next player.
      */
     fun refreshAfterTurnChanged() {}
+=======
+interface Refreshable {
+
+    fun refreshAfterActionPointsChanged() {}
+
+    fun refreshAfterTurnChanged() {}
+
+    fun refreshLiteratureCards() {}
+
+    fun refreshHandCardViews() {}
 }
