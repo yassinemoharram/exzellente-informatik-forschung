@@ -1,6 +1,8 @@
 
 package service
+interface Refreshable {
 
+<<<<<<< src/main/kotlin/service/Refreshable.kt
 /**
  * @see AbstractRefreshingService
  */
@@ -13,7 +15,16 @@ interface Refreshable {
         // Default implementation
     }
 
+    fun refreshAfterActionPointsChanged() {}
+
+    fun refreshAfterTurnChanged() {}
+
+
     fun refreshLiteratureCards() {}
 
     fun refreshHandCardViews() {}
+
 }
+
+}
+
