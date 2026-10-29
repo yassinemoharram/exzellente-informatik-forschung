@@ -2,7 +2,7 @@
 package service
 interface Refreshable {
 
-<<<<<<< src/main/kotlin/service/Refreshable.kt
+
 /**
  * @see AbstractRefreshingService
  */
