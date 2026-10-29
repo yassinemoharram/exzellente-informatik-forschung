@@ -1,6 +1,6 @@
 
 package service
-interface Refreshable {
+
 
 
 /**
@@ -24,7 +24,7 @@ interface Refreshable {
 
     fun refreshHandCardViews() {}
 
-}
+
 
 }
 
