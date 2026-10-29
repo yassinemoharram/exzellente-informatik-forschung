@@ -18,4 +18,7 @@ interface Refreshable{
     fun refreshAfterLogEntry() {
         // Default implementation
     }
+=======
+    fun refreshLiteratureCards(){}
+    fun  refreshHandCardViews() {}
 }
