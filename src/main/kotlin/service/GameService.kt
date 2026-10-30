@@ -83,4 +83,32 @@ class GameService(
             refreshAfterTurnChanged()
         }
     }
+
+    /**
+     *Zieht die oberste Karte vom Stapel und legt sie auf die Hand der aktuellen Fakultät
+     * Wenn der Stapel leer ist, passiert einfach nichts. Zieht man die letzte Karte=>startet die letzte Runde
+     *Bricht mit einer Fehlermeldung (IllegalStateException) ab, falls noch gar kein Spiel gestartet wurde
+     */
+    fun drawCard() {
+        val game = getGame()
+
+        // Wenn keine Karte mehr da ist, brechen wir hier direkt ab und machen nichts
+        if (game.drawStack.isEmpty()) {
+            return
+        }
+
+        //holt die Fakultät (Spieler) die gerade am Zug ist
+        val faculty = getCurrentFaculty()
+
+        //nimmt die oberste Karte vom Stapel weg und fügt sie direkt den Handkarten hinzu
+        val card = game.drawStack.pop()
+        faculty.handCards.add(card)
+
+        // Wenn wir gerade die letzte Karte gezogen haben (Also stapel ist jetzt leer )
+        //und die letzte Runde noch nicht läuft (-1), dann starten wir sie jetzt
+        if (game.drawStack.isEmpty() && game.endgameTurnsLeft == -1) {
+            game.endgameTurnsLeft = game.faculties.size
+        }
+
+    }
 }
