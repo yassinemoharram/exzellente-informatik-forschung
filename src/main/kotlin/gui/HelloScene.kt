@@ -183,6 +183,9 @@ class HelloScene : BoardGameScene(), Refreshable {
         player1Label.text = if (isActive) "Spieler 1 (aktiv)" else "Spieler 1"
     }
 
+    /**
+     * It's job it's to take the name that will be given in the menu scene and actually use them
+     */
     //Test-Spieler mit Beispielkarten
     private val testFaculty = Faculty("player1")
     private val handCards = testFaculty.handCards
@@ -297,6 +300,13 @@ class HelloScene : BoardGameScene(), Refreshable {
         text = "Publish Area"
     )
 
+    /**
+     * Table for the player names the state of the player and the new lables im gonna add
+     */
+    private var playerNames: List<String> = listOf("Player 1")
+    private var player1IsActive = false
+    private val additionalPlayerLabels = mutableListOf<Label>()
+
     //Name von Spieler 1 oben im Spielerbereich
     private val player1Label = Label(
         posX = 320,
@@ -306,7 +316,43 @@ class HelloScene : BoardGameScene(), Refreshable {
         text = "Spieler 1",
         font = Font(size = 30)
     )
+    fun setPlayerNames(names : List<String>) {
+        if (names.size !in 2..4) return
 
+        playerNames = names
+
+        // Remove labels left from an earlier call.
+        removeComponents(additionalPlayerLabels)
+        additionalPlayerLabels.clear()
+
+        // Update the existing label for Player 1.
+        val firstName = names[0]
+        player1Label.text =
+            if (player1IsActive) "$firstName (active)" else firstName
+
+        // Place the other players around the board.
+        val positions = when (names.size) {
+            2 -> listOf(660 to 30)
+            3 -> listOf(120 to 150, 660 to 30)
+            else -> listOf(120 to 150, 660 to 30, 1300 to 150)
+        }
+
+        for (index in 1 until names.size) {
+            val (x, y) = positions[index - 1]
+
+            val label = Label(
+                text = names[index],
+                width = 300,
+                height = 40,
+                posX = x,
+                posY = y,
+                font = Font(size = 30)
+            )
+
+            additionalPlayerLabels.add(label)
+            addComponents(label)
+        }
+    }
     //Überschriften über den Forschungsstapeln
     val researchLabels: Map<ResearchArea, Label> =
         ResearchArea.entries.withIndex().associate { (index, entry) ->
