@@ -1,13 +1,20 @@
+
 package service
+
+import entity.ResearchCard
+
 /**
  * Verwaltet die Aktionen der Spieler.
  */
 class PlayerActionService(
-    // Holt sich rootService
     private val rootService: RootService
-//  automatische Aktualisieren
 ) : AbstractRefreshingService() {
 
+    /**
+     * US-13: Literatur nutzen.
+     * Eine Karte aus der zentralen Literatur auf den passenden
+     * Forschungsstapel legen. Kostet 2 Aktionspunkte.
+     */
     fun useLiterature(index: Int) {
         val game = checkNotNull(rootService.currentGame) {
             "Kein Spiel gestartet."
@@ -24,6 +31,7 @@ class PlayerActionService(
         }
 
         val card = game.centralLiterature.removeAt(index)
+
         faculty.addResearch(card)
         faculty.actionPoints -= 2
 
@@ -31,5 +39,22 @@ class PlayerActionService(
             refreshLiteratureCards()
             refreshAfterActionPointsChanged()
         }
+    }
+
+    /**
+     * Nimmt eine Karte aus der Hand und legt sie auf den Ablagestapel.
+     * Implementierung aus main.
+     */
+    fun discardCard(card: ResearchCard) {
+        val game = rootService.currentGame
+
+        if (game == null) {
+            return
+        }
+
+        val faculty = rootService.gameService.getCurrentFaculty()
+
+        faculty.handCards.remove(card)
+        game.discardStack.push(card)
     }
 }
