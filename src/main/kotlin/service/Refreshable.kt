@@ -8,4 +8,6 @@ interface Refreshable {
     fun refreshLiteratureCards() {}
 
     fun refreshHandCardViews() {}
+
+    fun refreshAfterKonkurrenzAusbremsen() {}
 }
