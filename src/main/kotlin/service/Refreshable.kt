@@ -24,6 +24,9 @@ interface Refreshable {
 
     fun refreshHandCardViews() {}
 
+    fun refreshAfterKonkurrenzAusbremsen() {}
+
+
 
 
 }
