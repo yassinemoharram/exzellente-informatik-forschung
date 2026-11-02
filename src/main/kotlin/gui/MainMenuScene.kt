@@ -1,7 +1,7 @@
 package gui
 
-import service.RootService
 import service.Refreshable
+import service.RootService
 import tools.aqua.bgw.components.layoutviews.Pane
 import tools.aqua.bgw.components.uicomponents.Button
 import tools.aqua.bgw.components.uicomponents.Label
@@ -10,10 +10,9 @@ import tools.aqua.bgw.components.uicomponents.UIComponent
 import tools.aqua.bgw.core.Alignment
 import tools.aqua.bgw.core.Color
 import tools.aqua.bgw.core.MenuScene
-import tools.aqua.bgw.core.Scene
 import tools.aqua.bgw.util.Font
 import tools.aqua.bgw.visual.ColorVisual
-import tools.aqua.bgw.core.BoardGameApplication
+
 /**
  * Main menu where the player names are entered.
  *
@@ -21,16 +20,17 @@ import tools.aqua.bgw.core.BoardGameApplication
  * - There is exactly one "-" button. It always sits next to the last player's
  *   text field and removes that last player.
  * - Between MIN_PLAYERS and MAX_PLAYERS players are allowed.
+ *
+ * [onStartClicked] receives the validated names in display order
+ * (SopraApplication passes them on to HelloScene).
+ *
+ * TODO: map every player input to an ID so the service layer can use it easily
+ * (later: PlayerSetup(name, position) and the randomize-order button).
  */
-// for Arken of the future the idea is for u to use the start clicked in the sopraApplication place so that u click start then u go to helloscene
-
-/**
- * TODO : map every playerInput to an ID so it can be used in the service part with ease
- */
-
-
-class MainMenuScene(private val rootService: RootService,private val onStartClicked: (List<String>) -> Unit )  :
-    MenuScene(width = 1920, height = 1080), Refreshable {
+class MainMenuScene(
+    private val rootService: RootService,
+    private val onStartClicked: (List<String>) -> Unit
+) : MenuScene(width = 1920, height = 1080), Refreshable {
 
     private companion object {
         const val MIN_PLAYERS = 2
@@ -45,6 +45,12 @@ class MainMenuScene(private val rootService: RootService,private val onStartClic
         const val INPUT_WIDTH = 500
         const val SIDE_BUTTON_X = 575
         const val ROW_HEIGHT = 75
+
+        val FONT_COLOR = Color(0xFFFFFF)
+        const val FONT_NAME = "JetBrains Mono ExtraBold"
+        val BUTTON_COLOR = Color(0x49585D)
+        val START_COLOR = Color(0x3E7D4F)
+        val EXIT_COLOR = Color(0x8A4A4A)
     }
 
     private val contentPanel = Pane<UIComponent>(
@@ -62,7 +68,7 @@ class MainMenuScene(private val rootService: RootService,private val onStartClic
         posX = 0,
         posY = 30,
         alignment = Alignment.CENTER,
-        font = Font(30, Color(0xFFFFFF), "JetBrains Mono ExtraBold")
+        font = Font(30, FONT_COLOR, FONT_NAME)
     )
 
     /** Public so the application can wire it, e.g. `exitButton.onMouseClicked = { exit() }`. */
@@ -72,8 +78,8 @@ class MainMenuScene(private val rootService: RootService,private val onStartClic
         height = 60,
         posX = 50,
         posY = 790,
-        font = Font(22, Color(0xFFFFFF), "JetBrains Mono ExtraBold"),
-        visual = ColorVisual(Color(0x49585D))
+        font = Font(22, FONT_COLOR, FONT_NAME),
+        visual = ColorVisual(EXIT_COLOR)
     )
 
     private val startButton = Button(
@@ -82,8 +88,8 @@ class MainMenuScene(private val rootService: RootService,private val onStartClic
         height = 60,
         posX = 370,
         posY = 790,
-        font = Font(22, Color(0xFFFFFF), "JetBrains Mono ExtraBold"),
-        visual = ColorVisual(Color(0x49585D))
+        font = Font(22, FONT_COLOR, FONT_NAME),
+        visual = ColorVisual(START_COLOR)
     ).apply {
         onMouseClicked = { startGame() }
     }
@@ -95,7 +101,7 @@ class MainMenuScene(private val rootService: RootService,private val onStartClic
         posX = 50,
         posY = 700,
         alignment = Alignment.CENTER,
-        font = Font(20, Color(0xFF7777), "JetBrains Mono ExtraBold")
+        font = Font(20, Color(0xFF7777), FONT_NAME)
     )
 
     /** Fixed at the top right of the panel (same column as the "-" button). Never moves. */
@@ -105,8 +111,8 @@ class MainMenuScene(private val rootService: RootService,private val onStartClic
         height = ROW_HEIGHT,
         posX = SIDE_BUTTON_X,
         posY = 42,
-        font = Font(35, Color(0xFFFFFF), "JetBrains Mono ExtraBold"),
-        visual = ColorVisual(Color(0x49585D))
+        font = Font(35, FONT_COLOR, FONT_NAME),
+        visual = ColorVisual(BUTTON_COLOR)
     ).apply {
         onMouseClicked = { addPlayer() }
     }
@@ -118,8 +124,8 @@ class MainMenuScene(private val rootService: RootService,private val onStartClic
         height = ROW_HEIGHT,
         posX = SIDE_BUTTON_X,
         posY = ROW_START_Y,
-        font = Font(35, Color(0xFFFFFF), "JetBrains Mono ExtraBold"),
-        visual = ColorVisual(Color(0x49585D))
+        font = Font(35, FONT_COLOR, FONT_NAME),
+        visual = ColorVisual(BUTTON_COLOR)
     ).apply {
         onMouseClicked = { removeLastPlayer() }
     }
@@ -136,8 +142,8 @@ class MainMenuScene(private val rootService: RootService,private val onStartClic
         prompt = ""
     )
 
-    //Done by Berke
-    private fun addPlayer() {
+    // Done by Berke
+    fun addPlayer() {
         if (playerInputs.size >= MAX_PLAYERS) return
 
         val input = createPlayerInput()
@@ -148,7 +154,7 @@ class MainMenuScene(private val rootService: RootService,private val onStartClic
         updateLayout()
     }
 
-    private fun removeLastPlayer() {
+    fun removeLastPlayer() {
         if (playerInputs.size <= MIN_PLAYERS) return
 
         val input = playerInputs.removeAt(playerInputs.lastIndex)
@@ -167,6 +173,7 @@ class MainMenuScene(private val rootService: RootService,private val onStartClic
             input.posY = ROW_START_Y + ROW_STEP * i
             input.prompt = "Enter player ${i + 1}"
         }
+
         removeButton.posY = ROW_START_Y + ROW_STEP * (playerInputs.size - 1)
         removeButton.isVisible = playerInputs.size > MIN_PLAYERS
         addButton.isVisible = playerInputs.size < MAX_PLAYERS
@@ -176,11 +183,6 @@ class MainMenuScene(private val rootService: RootService,private val onStartClic
         val names = playerInputs.map { it.text.trim() }
 
         when {
-            names.size < MIN_PLAYERS -> {
-                errorLabel.text = "At least $MIN_PLAYERS players are needed."
-                return
-            }
-
             names.any { it.isBlank() } -> {
                 errorLabel.text = "Enter a name for every player."
                 return
@@ -193,24 +195,28 @@ class MainMenuScene(private val rootService: RootService,private val onStartClic
         }
 
         errorLabel.text = ""
-
         onStartClicked(names)
-
-
-        // The game service should create the Faculty(name) objects from this list.
+        // Later the game service creates the Faculty objects from this list:
         // rootService.gameService.startNewGame(names)
     }
 
     init {
-        contentPanel.addAll(titleLabel, addButton, removeButton, exitButton, startButton, errorLabel)
+        contentPanel.addAll(
+            titleLabel,
+            addButton,
+            removeButton,
+            exitButton,
+            startButton,
+            errorLabel
+        )
 
         repeat(MIN_PLAYERS) {
             val input = createPlayerInput()
             playerInputs.add(input)
             contentPanel.add(input)
         }
-        updateLayout()
 
+        updateLayout()
         addComponents(contentPanel)
     }
 }
