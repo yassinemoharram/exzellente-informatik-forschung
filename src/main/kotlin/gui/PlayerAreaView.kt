@@ -2,6 +2,7 @@ package gui
 
 import entity.Faculty
 import entity.ResearchArea
+import entity.ResearchCard
 import tools.aqua.bgw.components.ComponentView
 import tools.aqua.bgw.components.container.CardStack
 import tools.aqua.bgw.components.gamecomponentviews.CardView
@@ -23,63 +24,62 @@ enum class PlayerAreaPosition {
 }
 
 /**
- * One player's area: name, four research stacks and the publish area.
+ * One player's area: name, four research stacks, the publish area and
+ * (for inactive players) the face-down hand.
  *
- * THE BIG IDEA (read this first :) )
- * ----------------------------------
- * 1. Every area is built in the SAME big size (1040 x 410, the original player-1 area).
- * 2. Everything (backgrounds, labels, stacks) is put into ONE invisible pane, the [container].
- * 3. Moving or scaling the container moves or scales the WHOLE area at once.
- *    - active player   -> scale 1.0 (full size) at the BOTTOM seat
- *    - inactive player -> scale 0.55 (small) at the TOP / LEFT / RIGHT seat
- * 4. When the turn changes, HelloScene calls [moveTo] for every area and they jump to
- *    their new seats (no animation).
+ * Everything lives in ONE invisible pane, the [container]. Moving or scaling the container
+ * moves or scales the whole area at once:
+ *  - active player   -> scale 1.0 at the BOTTOM seat
+ *  - inactive player -> scale 0.55 at the TOP / LEFT / RIGHT seat
  *
  * Class diagram name: "PlayerArea" (faculty, isActive, updateActiveHighlight).
  */
 class PlayerAreaView(
-    private val faculty: Faculty,       // the player this area belongs to (we use the name)
-    position: PlayerAreaPosition,       // the seat where the area starts
-    initiallyActive: Boolean            // is it this player's turn at the start?
+    private val faculty: Faculty,           //the player this area belongs to
+    position: PlayerAreaPosition,           //the seat where the area starts
+    initiallyActive: Boolean,               //is it this player's turn at the start?
+    private val loader: CardImageLoader     //gives us the card pictures
 ) {
 
-    // ------------------------------------------------------------------
-    // Constants (numbers in one place, so they are easy to change)
-    // ------------------------------------------------------------------
+
+    // Constants
+
     private companion object {
-        // Full size of one area (same as the original player 1 area).
         const val AREA_WIDTH = 1040
         const val AREA_HEIGHT = 410
 
-        // How big the area is drawn: 1.0 = full size, 0.55 = a bit more than half.
         const val ACTIVE_SCALE = 1.0
         const val INACTIVE_SCALE = 0.55
 
-        // Research stacks (same numbers as the original HelloScene).
+        //Research stacks
         const val STACK_WIDTH = 130
         const val STACK_HEIGHT = 200
         const val STACK_GAP = 5
-        const val STACKS_START_X = 30   // x of the first stack inside the area
-        const val STACKS_Y = 50         // y of the stacks (and their labels) inside the area
+        const val STACKS_START_X = 30
+        const val STACKS_Y = 50
 
-        // Publish area (the wide stack on the right side of the area).
+        //Publish area
         const val PUBLISH_X = 638
         const val PUBLISH_WIDTH = 370
 
-        // The CENTER point of every seat on the 1920 x 1080 screen.
-        // We use centers because a pane grows/shrinks around its center,
-        // so the center stays where it is, no matter the scale.
+        //Face down hand of inactive players (small backs in a row below the stacks)
+        const val HIDDEN_CARD_WIDTH = 65
+        const val HIDDEN_CARD_HEIGHT = 100
+        const val HIDDEN_CARD_STEP = 60
+        const val HIDDEN_HAND_Y = 270
+
+        //CENTER point of every seat on the 1920 x 1080 screen.
         val SEAT_CENTERS = mapOf(
             PlayerAreaPosition.BOTTOM to Pair(960.0, 855.0),
             PlayerAreaPosition.TOP to Pair(960.0, 127.0),
-            PlayerAreaPosition.LEFT to Pair(295.0, 491.0),
-            PlayerAreaPosition.RIGHT to Pair(1625.0, 491.0)
+            PlayerAreaPosition.LEFT to Pair(295.0, 380.0),
+            PlayerAreaPosition.RIGHT to Pair(1625.0, 380.0)
         )
 
-        // Colors.
-        val BORDER_INACTIVE = ColorVisual(75, 125, 45)    // dark green border
-        val BORDER_ACTIVE = ColorVisual(255, 225, 50)     // yellow border
-        val SLOT_VISUAL = ColorVisual(255, 255, 255, 50)  // see-through white for empty stacks
+        //Colors
+        val BORDER_INACTIVE = ColorVisual(75, 125, 45)
+        val BORDER_ACTIVE = ColorVisual(255, 225, 50)
+        val SLOT_VISUAL = ColorVisual(255, 255, 255, 50)
 
         /** Where the top-left corner of the (unscaled) pane must be so its CENTER is on the seat. */
         fun topLeft(seat: PlayerAreaPosition): Pair<Double, Double> {
@@ -95,22 +95,13 @@ class PlayerAreaView(
             if (isActive) ACTIVE_SCALE else INACTIVE_SCALE
     }
 
-    // ------------------------------------------------------------------
-    // State
-    // ------------------------------------------------------------------
-
-    // The name we show. We keep our own copy so setName() can change it later.
     private var displayedName = faculty.name
-
-    // Is it this player's turn right now?
     private var isActive = initiallyActive
 
-    // ------------------------------------------------------------------
-    // The container: everything below lives inside it
-    // ------------------------------------------------------------------
 
-    // An invisible pane (no visual). Its position/scale is the position/scale of the whole area.
-    // Children use coordinates RELATIVE to its top-left corner: (0, 0) = top-left of the area.
+    //The container:everything below lives inside it
+
+
     private val container = Pane<ComponentView>(
         posX = topLeft(position).first,
         posY = topLeft(position).second,
@@ -118,11 +109,8 @@ class PlayerAreaView(
         height = AREA_HEIGHT
     )
 
-    // ------------------------------------------------------------------
-    // The pieces
-    // ------------------------------------------------------------------
 
-    // Outer background = the border. Yellow when active, dark green when not.
+
     private val background = Pane<CardView>(
         posX = 0,
         posY = 0,
@@ -131,7 +119,6 @@ class PlayerAreaView(
         visual = BORDER_INACTIVE
     )
 
-    // Inner background, 6 px smaller on every side, so the outer one looks like a border.
     private val innerBackground = Pane<CardView>(
         posX = 6,
         posY = 6,
@@ -140,7 +127,6 @@ class PlayerAreaView(
         visual = ColorVisual(145, 210, 125)
     )
 
-    // The player's name at the top of the area.
     private val nameLabel = Label(
         text = displayedName,
         width = AREA_WIDTH - 30,
@@ -150,8 +136,7 @@ class PlayerAreaView(
         font = Font(size = 30)
     )
 
-    // One empty stack for every research area (AI, IT Security, SE, Theoretical).
-    // "withIndex" gives us 0, 1, 2, 3 so we can put the stacks next to each other.
+    /** One stack for every research area (AI, IT Security, SE, Theoretical). */
     val researchAreas: Map<ResearchArea, CardStack<CardView>> =
         ResearchArea.entries.withIndex().associate { (index, area) ->
             area to CardStack<CardView>(
@@ -163,7 +148,6 @@ class PlayerAreaView(
             )
         }
 
-    // The small title above every stack ("AI", "IT Security", ...), same x as its stack.
     private val researchLabels: Map<ResearchArea, Label> =
         ResearchArea.entries.withIndex().associate { (index, area) ->
             area to Label(
@@ -176,7 +160,7 @@ class PlayerAreaView(
             )
         }
 
-    // The stack for published cards (wide, on the right side).
+    /** The stack for published cards (wide, on the right side). */
     val publishArea = CardStack<CardView>(
         posX = PUBLISH_X,
         posY = STACKS_Y,
@@ -185,7 +169,6 @@ class PlayerAreaView(
         visual = SLOT_VISUAL
     )
 
-    // Title of the publish stack.
     private val publishLabel = Label(
         text = "Publish Area",
         width = 300,
@@ -195,11 +178,12 @@ class PlayerAreaView(
         font = Font(size = 20)
     )
 
-    // ------------------------------------------------------------------
-    // Setup: put all pieces into the container
-    // ------------------------------------------------------------------
+    /** The face-down hand cards (only filled while this player is NOT active). */
+    private val hiddenHandViews = mutableListOf<CardView>()
+
+
     init {
-        // The order matters: things added LATER are drawn ON TOP of earlier ones.
+        // Things added LATER are drawn ON TOP of earlier ones.
         container.add(background)
         container.add(innerBackground)
         container.add(nameLabel)
@@ -208,14 +192,12 @@ class PlayerAreaView(
         container.add(publishArea)
         container.add(publishLabel)
 
-        // Show the right border/name and the right size from the very beginning.
+        // Right border/name from the very beginning (this also draws the cards).
         updateActiveHighlight(initiallyActive)
         container.scale = scaleFor(initiallyActive)
     }
 
-    // ------------------------------------------------------------------
-    // Public functions (used by HelloScene)
-    // ------------------------------------------------------------------
+
 
     /** Changes the player's name (e.g. after renaming). */
     fun setName(name: String) {
@@ -223,11 +205,15 @@ class PlayerAreaView(
         updateNameLabel()
     }
 
-    /** Updates the LOOK for active/inactive: yellow border + "(active)" in the name. */
+    /**
+     * Updates the LOOK for active/inactive: yellow border + "(active)" in the name.
+     * Also redraws the cards, because the face-down hand depends on being active.
+     */
     fun updateActiveHighlight(isActive: Boolean) {
         this.isActive = isActive
         background.visual = if (isActive) BORDER_ACTIVE else BORDER_INACTIVE
         updateNameLabel()
+        refresh()
     }
 
     /** Puts the area on a seat with the right size (active = big, inactive = small). */
@@ -248,16 +234,54 @@ class PlayerAreaView(
         scene.removeComponents(container)
     }
 
+    /** Redraws research stacks, publish stack and (if inactive) the face-down hand. */
+    fun refresh() {
+        researchAreas.forEach { (area, stack) ->
+            stack.clear()
+            faculty.researchActivity.getValue(area).forEach { stack.add(faceUp(it)) }
+        }
+
+        publishArea.clear()
+        faculty.publications.forEach { publishArea.add(faceUp(it)) }
+
+        refreshHiddenHand()
+    }
+
     // ------------------------------------------------------------------
     // Private helpers
     // ------------------------------------------------------------------
 
-    // Name + " (active)" while it's this player's turn.
+    /** A card lying face up, as big as a stack. */
+    private fun faceUp(card: ResearchCard) = CardView(
+        width = STACK_WIDTH,
+        height = STACK_HEIGHT,
+        front = loader.frontImageFor(card.suit, card.value)
+    )
+
+    /** Shows the hand as small card backs. The active player's hand is drawn by HelloScene. */
+    private fun refreshHiddenHand() {
+        hiddenHandViews.forEach { container.remove(it) }
+        hiddenHandViews.clear()
+
+        if (isActive) return
+
+        faculty.handCards.forEachIndexed { i, _ ->
+            val back = CardView(
+                posX = STACKS_START_X + i * HIDDEN_CARD_STEP,
+                posY = HIDDEN_HAND_Y,
+                width = HIDDEN_CARD_WIDTH,
+                height = HIDDEN_CARD_HEIGHT,
+                front = loader.backImage
+            )
+            hiddenHandViews.add(back)
+            container.add(back)
+        }
+    }
+
     private fun updateNameLabel() {
         nameLabel.text = if (isActive) "$displayedName (active)" else displayedName
     }
 
-    // Nice short names for the labels above the stacks.
     private fun ResearchArea.displayName(): String =
         when (this) {
             ResearchArea.AI -> "AI"

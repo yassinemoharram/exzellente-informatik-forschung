@@ -19,13 +19,15 @@ import tools.aqua.bgw.visual.ColorVisual
  * - The "+" button is fixed at the top of the panel and never moves.
  * - There is exactly one "-" button. It always sits next to the last player's
  *   text field and removes that last player.
+ * - Every row has a "▲" and a "▼" button to move that player up or down.
+ * - "SHUFFLE ORDER" randomizes the order of the entered names.
  * - Between MIN_PLAYERS and MAX_PLAYERS players are allowed.
  *
  * [onStartClicked] receives the validated names in display order
- * (SopraApplication passes them on to HelloScene).
+ * (SopraApplication passes them on to HelloScene). The first name starts.
  *
  * TODO: map every player input to an ID so the service layer can use it easily
- * (later: PlayerSetup(name, position) and the randomize-order button).
+ * (later: PlayerSetup(name, position)).
  */
 class MainMenuScene(
     private val rootService: RootService,
@@ -42,9 +44,15 @@ class MainMenuScene(
         const val ROW_START_Y = 150.0
         const val ROW_STEP = 100.0
         const val INPUT_X = 50
-        const val INPUT_WIDTH = 500
+        const val INPUT_WIDTH = 400          // was 500, makes room for the arrow buttons
         const val SIDE_BUTTON_X = 575
         const val ROW_HEIGHT = 75
+
+        // Arrow buttons: two small buttons stacked next to every text field.
+        const val ARROW_X = 465
+        const val ARROW_WIDTH = 90
+        const val ARROW_HEIGHT = 35
+        const val ARROW_GAP = 5
 
         val FONT_COLOR = Color(0xFFFFFF)
         const val FONT_NAME = "JetBrains Mono ExtraBold"
@@ -104,6 +112,19 @@ class MainMenuScene(
         font = Font(20, Color(0xFF7777), FONT_NAME)
     )
 
+    /** Randomizes the order of the entered names. */
+    private val shuffleButton = Button(
+        text = "SHUFFLE ORDER",
+        width = 600,
+        height = 60,
+        posX = 50,
+        posY = 620,
+        font = Font(22, FONT_COLOR, FONT_NAME),
+        visual = ColorVisual(BUTTON_COLOR)
+    ).apply {
+        onMouseClicked = { shufflePlayers() }
+    }
+
     /** Fixed at the top right of the panel (same column as the "-" button). Never moves. */
     private val addButton = Button(
         text = "+",
@@ -133,6 +154,28 @@ class MainMenuScene(
     /** Name fields of all current players, in display order. */
     private val playerInputs = mutableListOf<TextField>()
 
+    /** "▲" buttons, one per possible row (index = row). Only the needed ones are visible. */
+    private val moveUpButtons = List(MAX_PLAYERS) { row ->
+        createArrowButton("▲") { movePlayer(row, -1) }
+    }
+
+    /** "▼" buttons, one per possible row (index = row). Only the needed ones are visible. */
+    private val moveDownButtons = List(MAX_PLAYERS) { row ->
+        createArrowButton("▼") { movePlayer(row, +1) }
+    }
+
+    private fun createArrowButton(symbol: String, onClick: () -> Unit) = Button(
+        text = symbol,
+        width = ARROW_WIDTH,
+        height = ARROW_HEIGHT,
+        posX = ARROW_X,
+        posY = ROW_START_Y,
+        font = Font(16, FONT_COLOR, FONT_NAME),
+        visual = ColorVisual(BUTTON_COLOR)
+    ).apply {
+        onMouseClicked = { onClick() }
+    }
+
     private fun createPlayerInput() = TextField(
         posX = INPUT_X,
         posY = ROW_START_Y,
@@ -144,34 +187,72 @@ class MainMenuScene(
 
     // Done by Berke
     fun addPlayer() {
-        if (playerInputs.size >= MAX_PLAYERS) return
+        if (playerInputs.size>=MAX_PLAYERS) return
 
         val input = createPlayerInput()
         playerInputs.add(input)
         contentPanel.add(input)
 
-        errorLabel.text = ""
+        errorLabel.text =""
         updateLayout()
     }
 
     fun removeLastPlayer() {
         if (playerInputs.size <= MIN_PLAYERS) return
 
-        val input = playerInputs.removeAt(playerInputs.lastIndex)
+        val input =playerInputs.removeAt(playerInputs.lastIndex)
         contentPanel.remove(input)
 
-        errorLabel.text = ""
+        errorLabel.text =""
         updateLayout()
     }
 
     /**
+     * Moves the player in row [index] one row up ([direction] = -1) or down ([direction] = +1).
+     * We swap the TEXTS of the two fields, so the fields themselves stay where they are.
+     */
+    private fun movePlayer(index: Int, direction: Int) {
+        val other = index + direction
+        if (index !in playerInputs.indices || other !in playerInputs.indices) return
+
+        val first = playerInputs[index]
+        val second = playerInputs[other]
+        val temp = first.text
+        first.text = second.text
+        second.text = temp
+
+        errorLabel.text = ""
+    }
+
+    /** Puts the entered names in a random order. */
+    private fun shufflePlayers() {
+        val shuffled = playerInputs.map { it.text }.shuffled()
+        playerInputs.forEachIndexed { i, input -> input.text = shuffled[i] }
+
+        errorLabel.text = ""
+    }
+
+    /**
      * Puts everything in place after any change: field positions, prompts,
-     * the "-" button next to the last field, and visibility of "+" / "-".
+     * the arrow buttons, the "-" button next to the last field,
+     * and visibility of "+" / "-".
      */
     private fun updateLayout() {
         playerInputs.forEachIndexed { i, input ->
             input.posY = ROW_START_Y + ROW_STEP * i
             input.prompt = "Enter player ${i + 1}"
+        }
+
+        // Arrow buttons: only for existing rows; the first has no "▲", the last no "▼".
+        for (row in 0 until MAX_PLAYERS) {
+            val rowY = ROW_START_Y + ROW_STEP * row
+            val exists = row < playerInputs.size
+
+            moveUpButtons[row].posY = rowY
+            moveUpButtons[row].isVisible = exists && row > 0
+
+            moveDownButtons[row].posY = rowY + ARROW_HEIGHT + ARROW_GAP
+            moveDownButtons[row].isVisible = exists && row < playerInputs.size - 1
         }
 
         removeButton.posY = ROW_START_Y + ROW_STEP * (playerInputs.size - 1)
@@ -205,10 +286,13 @@ class MainMenuScene(
             titleLabel,
             addButton,
             removeButton,
+            shuffleButton,
             exitButton,
             startButton,
             errorLabel
         )
+        contentPanel.addAll(moveUpButtons)
+        contentPanel.addAll(moveDownButtons)
 
         repeat(MIN_PLAYERS) {
             val input = createPlayerInput()
