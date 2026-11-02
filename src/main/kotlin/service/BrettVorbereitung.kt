@@ -13,7 +13,7 @@ class BrettVorbereitung {
     val facultyGame = FacultyGame() 
 
     fun prepareBoard(playerNames: List<String>) { 
-        require(playerNames.isNotEmpty()) { //wenn die liste der Spielernamen leer ist, wird eine Ausnahme ausgelöst.
+        require(playerNames.isNotEmpty()) { /**wenn die liste der Spielernamen leer ist, wird eine Ausnahme ausgelöst.*/
             "At least one player name is required." 
         } 
 
@@ -22,29 +22,40 @@ class BrettVorbereitung {
         require(playerNames.size * 5 <= ResearchArea.entries.size * ResearchTopic.entries.size) { 
             "There are not enough cards to deal five cards to every player." 
         } 
-
-        playerNames.forEach { facultyGame.faculties.add(Faculty(it)) } // Erstellt für jeden spieler eine Fakultät
-        shuffleDeck(generateDeck()).forEach { facultyGame.drawStack.push(it) } // Erzeugt, mischt und stapelt alle Karten.
-
-        repeat(5) { // Wiederholt die Austeilrunde fünfmal.
-            facultyGame.faculties.forEach { faculty -> // Teilt in jeder Runde an jede Fakultät eine Karte aus.
-                faculty.handCards.add(facultyGame.drawStack.pop()) // Nimmt die oberste Karte vom Stapel und legt sie auf die Hand.
+        /**
+        Erstellt für jeden spieler eine Fakultät
+        Erzeugt, mischt und stapelt alle Karten.**/
+        playerNames.forEach { facultyGame.faculties.add(Faculty(it)) } 
+        shuffleDeck(generateDeck()).forEach { facultyGame.drawStack.push(it) } 
+        /** 
+        Wiederholt die Austeilrunde fünfmal.
+        Teilt in jeder Runde an jede Fakultät eine Karte aus.
+        Nimmt die oberste Karte vom Stapel und legt sie auf die Hand.
+        */
+        repeat(5) { 
+            facultyGame.faculties.forEach { faculty -> 
+                faculty.handCards.add(facultyGame.drawStack.pop()) 
             }
         }
     }
     
-    fun ClearStates(facultyGame: FacultyGame) { 
-    //Leert die Zustände des Spiels, um ein neues Spiel zu starten.
+    fun ClearStates(facultyGame: FacultyGame) {
+        /**Leert die Zustände des Spiels, um ein neues Spiel zu starten.
+         * Setzt den Zugbeginn auf die erste Fakultät zurück
+         * Markiert dass das Endspiel noch nicht begonnen hat*/
         facultyGame.drawStack.clear()
         facultyGame.discardStack.clear() 
         facultyGame.centralLiterature.clear() 
         facultyGame.faculties.clear() 
-        facultyGame.facultyAtTurn = 0 // Setzt den Zugbeginn auf die erste Fakultät zurück
-        facultyGame.endgameTurnsLeft = -1 // Markiert dass das Endspiel noch nicht begonnen hat
+        facultyGame.facultyAtTurn = 0
+        facultyGame.endgameTurnsLeft = -1
     }
-    fun generateDeck(): List<ResearchCard> = // Erstellt und gibt ein vollständiges Deck in Enum-Reihenfolge zurück.
-        ResearchArea.entries.flatMap { area -> // Durchläuft die Forschungsbereiche in ihrer definierten Reihenfolge.
-            ResearchTopic.entries.map { topic -> ResearchCard(area, topic) } // Erstellt pro Bereich eine Karte für jedes Thema.
+    /** Erstellt und gibt ein vollständiges Deck in Enum-Reihenfolge zurück.
+     * Durchläuft die Forschungsbereiche in ihrer definierten Reihenfolge.
+     * Erstellt pro Bereich eine Karte für jedes Thema.**/
+    fun generateDeck(): List<ResearchCard> =
+        ResearchArea.entries.flatMap { area ->
+            ResearchTopic.entries.map { topic -> ResearchCard(area, topic) }
         } 
 
     fun shuffleDeck(deck: List<ResearchCard>): List<ResearchCard> = deck.shuffled() 
