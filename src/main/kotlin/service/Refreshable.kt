@@ -8,4 +8,10 @@ interface Refreshable {
     fun refreshLiteratureCards() {}
 
     fun refreshHandCardViews() {}
+
+    /**
+     * gibt eine Fehlermeldung an die GUI weiter
+     *GUI zeigt dem Spieler, warum eine Aktion nicht möglich ist
+     */
+    fun meldeFehler(message: String) {}
 }
