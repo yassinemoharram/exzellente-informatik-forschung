@@ -1,5 +1,5 @@
 package gui
-
+import service.BrettVorbereitung
 import service.RootService
 import tools.aqua.bgw.core.BoardGameApplication
 
@@ -10,10 +10,16 @@ import tools.aqua.bgw.core.BoardGameApplication
 class SopraApplication : BoardGameApplication("SoPra Game") {
 
     val rootService = RootService()
-    private val helloScene = HelloScene()
+    private val helloScene = HelloScene(rootService)
 
     private val mainMenuScene = MainMenuScene(rootService) { names ->
+        val preparation = BrettVorbereitung()
+        preparation.prepareBoard(names)
+
+        rootService.currentGame = preparation.facultyGame
+
         helloScene.setPlayerNames(names)
+        helloScene.refreshLiteratureCards()
         showGameScene(helloScene)
         hideMenuScene()
     }
@@ -23,7 +29,7 @@ class SopraApplication : BoardGameApplication("SoPra Game") {
         mainMenuScene.exitButton.onMouseClicked = { exit() }
 
         // Once the services notify the GUI (Refreshable in the diagram):
-        // rootService.addRefreshables(helloScene, mainMenuScene)
+        rootService.addRefreshables(helloScene, mainMenuScene)
 
         showMenuScene(mainMenuScene)
     }
