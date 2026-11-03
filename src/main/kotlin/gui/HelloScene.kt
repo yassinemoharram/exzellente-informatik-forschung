@@ -66,7 +66,7 @@ class HelloScene(
 
 
     //The players, in the order of the names from the menu.
-    //TODO: later this comes from rootService.currentGame.faculties
+    //Copy of the faculties of the current game, in menu order.
     private val faculties = mutableListOf<Faculty>()
 
 
@@ -218,7 +218,15 @@ class HelloScene(
     // ------------------------------------------------------------------
     // Player areas
     // ------------------------------------------------------------------
+    /** Redraws the research stacks and published cards of ALL players. */
+    fun refreshPlayerAreas() {
+        playerAreaViews.forEach { it.refresh() }
+    }
 
+    /** Called by the services after an action (use literature, publish, ...). */
+    override fun refreshAfterActionPointsChanged() {
+        refreshPlayerAreas()
+    }
     /**
      * Called from the main menu with the entered names.
      * Creates one area per player. The first player starts as the active one (bottom).
@@ -251,8 +259,7 @@ class HelloScene(
         activeIndex = 0
 
         names.forEachIndexed { index, name ->
-            // TEMPORARY: later the service gives us the real Faculty objects.
-            // The random hand cards are only here so you can see the GUI working.
+            // The faculties come from the real game.
             val faculty = rootService.currentGame!!.faculties[index]
             faculties.add(faculty)
 
