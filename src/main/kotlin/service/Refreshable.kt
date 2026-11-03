@@ -1,9 +1,24 @@
+
 package service
+
+
+
+/**
+ * @see AbstractRefreshingService
+ */
 interface Refreshable {
+
+    /**
+     * Called when a new action log entry has been added.
+     */
+    fun refreshAfterLogEntry() {
+        // Default implementation
+    }
 
     fun refreshAfterActionPointsChanged() {}
 
     fun refreshAfterTurnChanged() {}
+
 
     fun refreshLiteratureCards() {}
 
@@ -14,4 +29,8 @@ interface Refreshable {
      *GUI zeigt dem Spieler, warum eine Aktion nicht möglich ist
      */
     fun meldeFehler(message: String) {}
+
+
+
 }
+
