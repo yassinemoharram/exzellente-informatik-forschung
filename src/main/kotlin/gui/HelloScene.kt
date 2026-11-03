@@ -1,10 +1,7 @@
 package gui
 
 import entity.Faculty
-import entity.FacultyGame
-import entity.ResearchArea
 import entity.ResearchCard
-import entity.ResearchTopic
 import service.Refreshable
 import service.RootService
 import tools.aqua.bgw.components.container.Area
