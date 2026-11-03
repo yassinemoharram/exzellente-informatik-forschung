@@ -6,6 +6,7 @@ import entity.ResearchArea
 import entity.ResearchCard
 import entity.ResearchTopic
 import service.Refreshable
+import service.RootService
 import tools.aqua.bgw.components.container.Area
 import tools.aqua.bgw.components.gamecomponentviews.CardView
 import tools.aqua.bgw.components.uicomponents.Button
@@ -25,7 +26,9 @@ import tools.aqua.bgw.visual.ColorVisual
  * - The other players only show their hand face-down inside their own area.
  * - When the turn changes ([setActivePlayer]) all areas jump to new seats.
  */
-class HelloScene : BoardGameScene(), Refreshable {
+class HelloScene(
+    private val rootService: RootService
+) : BoardGameScene(), Refreshable {
 
 
     // Constants
@@ -57,11 +60,10 @@ class HelloScene : BoardGameScene(), Refreshable {
 
 
     //Data
+    // Use the real central literature cards from the current game instead of test data.
+    private val literatureCards: List<ResearchCard>
+        get() = rootService.currentGame?.centralLiterature ?: emptyList()
 
-
-    //A test game; we only use its list of central literature cards.
-    private val testFacultyGame = FacultyGame()
-    private val literatureCards = testFacultyGame.centralLiterature
 
     //The players, in the order of the names from the menu.
     //TODO: later this comes from rootService.currentGame.faculties
@@ -133,17 +135,7 @@ class HelloScene : BoardGameScene(), Refreshable {
 
 
 //Central literature (the row of cards in the middle)
-    /** Puts six test cards into the middle. */
-    private fun createTestLiteratureCards() {
-        literatureCards.clear()
 
-        literatureCards.add(ResearchCard(ResearchArea.SE, ResearchTopic.ACE))
-        literatureCards.add(ResearchCard(ResearchArea.AI, ResearchTopic.JACK))
-        literatureCards.add(ResearchCard(ResearchArea.IT_SECURITY, ResearchTopic.ACE))
-        literatureCards.add(ResearchCard(ResearchArea.THEORETICAL, ResearchTopic.THREE))
-        literatureCards.add(ResearchCard(ResearchArea.THEORETICAL, ResearchTopic.SIX))
-        literatureCards.add(ResearchCard(ResearchArea.SE, ResearchTopic.NINE))
-    }
 
     /** Redraws the middle row: old pictures out, new pictures in. */
     override fun refreshLiteratureCards() {
@@ -261,13 +253,7 @@ class HelloScene : BoardGameScene(), Refreshable {
         names.forEachIndexed { index, name ->
             // TEMPORARY: later the service gives us the real Faculty objects.
             // The random hand cards are only here so you can see the GUI working.
-            val faculty = Faculty(name).also { f ->
-                repeat(5) {
-                    f.handCards.add(
-                        ResearchCard(ResearchArea.entries.random(), ResearchTopic.entries.random())
-                    )
-                }
-            }
+            val faculty = rootService.currentGame!!.faculties[index]
             faculties.add(faculty)
 
             val playerAreaView = PlayerAreaView(
@@ -313,6 +299,12 @@ class HelloScene : BoardGameScene(), Refreshable {
         refreshHandCardViews()
     }
 
+    // Update the GUI when the active faculty changes.
+    override fun refreshAfterTurnChanged() {
+        val game = rootService.currentGame ?: return
+        setActivePlayer(game.facultyAtTurn)
+    }
+
     /**
      * From the class diagram: only changes the highlight of player 1 (no moving).
      * For the real turn change use [setActivePlayer].
@@ -332,8 +324,7 @@ class HelloScene : BoardGameScene(), Refreshable {
         addComponents(centralLiteratureLabel)
         addComponents(nextPlayerButton)
 
-        // The middle row with test cards (not part of US-7).
-        createTestLiteratureCards()
+        // The middle row with test cards (not part of US-7)
         refreshLiteratureCards()
 
         addComponents(area)
