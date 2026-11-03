@@ -33,6 +33,14 @@ class GameServiceTest {
         rootService.currentGame = game
     }
 
+    /** Checks that a newly started game is stored as the current game. */
+    @Test
+    fun testStartNewGameStoresCurrentGame() {
+        val startedGame = gameService.startNewGame()
+
+        assertSame(startedGame, rootService.currentGame)
+    }
+
     /**
      * Checks that the first player starts with 2 action points.
      */
