@@ -9,6 +9,8 @@ import entity.ResearchCard
 class PlayerActionService(
     private val rootService: RootService
 ) : AbstractRefreshingService() {
+    //Speichert die 2 gezogenen Karten, bis der Spieler eine auswählt
+    private var strategieKarten: List<ResearchCard>? = null
 
     /**
      * US-13: Literatur nutzen.
@@ -108,5 +110,149 @@ class PlayerActionService(
             refreshHandCardViews()
         }
     }
+
+
+    /**
+     * Startet "Strategie anpassen"
+     *der Spieler wirft eine Handkarte ab und zieht 2 neue Karten
+     */
+    fun starteStrategieAnpassen(handkarte: ResearchCard): List<ResearchCard>? {
+        val game = rootService.currentGame
+
+        //prüfen ob Spiel läuft
+        if (game == null) {
+            onAllRefreshables {
+                meldeFehler("Es wurde noch kein Spiel gestartet.")
+            }
+            return null
+        }
+
+        val gameService = rootService.gameService
+        val faculty = gameService.getCurrentFaculty()
+
+        //Strategie anpassen darf nicht 2 gleichzeitig starten
+        if (strategieKarten != null) {
+            onAllRefreshables {
+                meldeFehler("Strategie anpassen läuft bereits.")
+            }
+            return null
+        }
+
+        //Prüfen ob der Spieler genug AP hat
+        if (!gameService.canPerformAction(1)) {
+            onAllRefreshables {
+                meldeFehler("Nicht genug AP vorhanden.")
+            }
+            return null
+        }
+
+        //prüfen, ob die ausgewählte Karte auf der Hand liegt
+        if (!faculty.handCards.contains(handkarte)) {
+            onAllRefreshables {
+                meldeFehler("Bitte wähle eine Handkarte aus.")
+            }
+            return null
+        }
+
+        //es müssen mindestens 2 Karten im Nachziehstapel sein
+        if (game.drawStack.size < 2) {
+            onAllRefreshables {
+                meldeFehler("Nicht genug Karten im Nachziehstapel.")
+            }
+            return null
+        }
+
+        //die ausgewählte Handkarte abwerfen
+        discardCard(handkarte)
+
+        //2 Karten ziehen, aber noch nicht auf die Hand legen
+        val karte1 = game.drawStack.pop()
+        val karte2 = game.drawStack.pop()
+
+        strategieKarten = listOf(karte1, karte2)
+
+        //prüfen, ob dadurch die letzte Runde beginnt
+        gameService.checkForEndgame()
+
+        //Handkarten neu anzeigen
+        onAllRefreshables {
+            refreshHandCardViews()
+        }
+
+        //Die beiden Karten später in der GUI anzeigen
+        return strategieKarten
+    }
+
+
+    /**
+     * Beendet "Strategie anpassen"
+     * eine von den gezogenen Karten wird abgeworfen, die andere behalten
+     */
+    fun beendeStrategieAnpassen(karteZumAbwerfen: ResearchCard) {
+        val game = rootService.currentGame
+
+        //Prüfen ob ein Spiel läuft
+        if (game == null) {
+            onAllRefreshables {
+                meldeFehler("Es wurde noch kein Spiel gestartet.")
+            }
+            return
+        }
+
+        //Die 2 gezogenen Karten holen
+        val karten = strategieKarten
+
+        if (karten == null) {
+            onAllRefreshables {
+                meldeFehler("Strategie anpassen wurde noch nicht gestartet.")
+            }
+            return
+        }
+
+        //prüfen, ob die ausgewählte Karte zu den zwei Karten gehört
+        if (!karten.contains(karteZumAbwerfen)) {
+            onAllRefreshables {
+                meldeFehler("Bitte wähle eine der zwei gezogenen Karten aus.")
+            }
+            return
+        }
+
+        val gameService = rootService.gameService
+
+        //prüfen, ob noch genug AP vorhanden sind
+        if (!gameService.canPerformAction(1)) {
+            onAllRefreshables {
+                meldeFehler("Nicht genug AP vorhanden.")
+            }
+            return
+        }
+
+        val faculty = gameService.getCurrentFaculty()
+
+        //die ausgewählte Karte auf den Ablagestapel legen
+        game.discardStack.push(karteZumAbwerfen)
+
+        //Die andere Karte behalten
+        val karteZumBehalten = if (karteZumAbwerfen == karten[0]) {
+            karten[1]
+        } else {
+            karten[0]
+        }
+
+        faculty.handCards.add(karteZumBehalten)
+
+        //1 AP für die Aktion abziehen
+        gameService.spendActionPoints(1)
+
+        //ende!! die 2 Karten müssen nicht mehr gespeichert werden
+        strategieKarten = null
+
+        //Handkarten neu anzeigen
+        onAllRefreshables {
+            refreshHandCardViews()
+        }
+    }
+
+
 
 }
