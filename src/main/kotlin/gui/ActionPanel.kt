@@ -56,6 +56,9 @@ class ActionPanel(
             konkurrenzAusbremsen()
         }
     }
+
+
+
     //die anderen 4 Plätze sidn für die anderen 5 Aktion(bleiben erstmal frei)
     private val button3 = Button(
         posX = 10,
@@ -108,6 +111,13 @@ class ActionPanel(
         isWrapText = true
     )
 
+    /**
+     * Notifies HelloScene when the player requests
+     * the Konkurrenz ausbremsen action.
+     */
+    var onKonkurrenzAusbremsenRequested: (() -> Unit)? = null
+
+
     init {
         // 6 Knöpfe + FehlerText auf unsere grüne Hauptfläche
         pane.addAll(
@@ -143,9 +153,10 @@ class ActionPanel(
      */
     private fun konkurrenzAusbremsen() {
         fehlerLabel.text = ""
+        onKonkurrenzAusbremsenRequested?.invoke()
 
-        // TODO: Open the selection of opponent and research area.
     }
+
 
     /**
      *Zeigt eine Fehlermeldung im Panel an(aus dem Refreshable Interface)
