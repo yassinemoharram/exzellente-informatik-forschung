@@ -1,7 +1,10 @@
 package gui
 
 import entity.Faculty
+import entity.FacultyGame
+import entity.ResearchArea
 import entity.ResearchCard
+import entity.ResearchTopic
 import service.Refreshable
 import service.RootService
 import tools.aqua.bgw.components.container.Area
@@ -26,8 +29,6 @@ import tools.aqua.bgw.visual.ColorVisual
 class HelloScene(
     private val rootService: RootService
 ) : BoardGameScene(), Refreshable {
-
-
     // Constants
 
     private companion object {
@@ -63,7 +64,7 @@ class HelloScene(
 
 
     //The players, in the order of the names from the menu.
-    //Copy of the faculties of the current game, in menu order.
+    //TODO: later this comes from rootService.currentGame.faculties
     private val faculties = mutableListOf<Faculty>()
 
 
@@ -112,6 +113,24 @@ class HelloScene(
         width = 400,
         height = 200
     )
+
+    //Für die Menü mit den 6 Aktionen
+    private val actionPanel = ActionPanel(rootService)
+
+    // Knopf links neben dem aktuellen Spieler (für die Menü mit den 6 Aktionen )
+    private val aktionenButton = Button(
+        posX = 25,
+        posY = 620,
+        width = 175,
+        height = 60,
+        text = "Aktionen",
+        font = Font(20)
+    ).apply {
+        onMouseClicked = {
+            //Panel öffnen oder wieder schließen
+            actionPanel.pane.isVisible = !actionPanel.pane.isVisible
+        }
+    }
 
     //TEST button: every click makes the next player active. Delete when the real turn logic exists.
     private val nextPlayerButton = Button(
@@ -215,21 +234,16 @@ class HelloScene(
     // ------------------------------------------------------------------
     // Player areas
     // ------------------------------------------------------------------
-    /** Redraws the research stacks and published cards of ALL players. */
-    fun refreshPlayerAreas() {
-        playerAreaViews.forEach { it.refresh() }
-    }
 
-    /** Called by the services after an action (use literature, publish, ...). */
-    override fun refreshAfterActionPointsChanged() {
-        refreshPlayerAreas()
-    }
     /**
      * Called from the main menu with the entered names.
      * Creates one area per player. The first player starts as the active one (bottom).
      */
     fun setPlayerNames(names: List<String>) {
         if (names.size !in 2..4) return
+
+        //Das vorbereitete Spiel vom Service holen
+        val game = rootService.currentGame ?: return
 
         // Remove areas and players of an earlier game, if there are any.
         playerAreaViews.forEach { it.removeFrom(this) }
@@ -255,9 +269,10 @@ class HelloScene(
 
         activeIndex = 0
 
-        names.forEachIndexed { index, name ->
-            // The faculties come from the real game.
-            val faculty = rootService.currentGame!!.faculties[index]
+        names.forEachIndexed { index, _ ->
+
+            //Den echten Spieler aus dem vorbereiteten Spiel nehmen
+            val faculty = game.faculties[index]
             faculties.add(faculty)
 
             val playerAreaView = PlayerAreaView(
@@ -332,6 +347,10 @@ class HelloScene(
         refreshLiteratureCards()
 
         addComponents(area)
+
+        //Aktionsmenü und Knopf auf dem Spielfeld anzeigen
+        addComponents(actionPanel.pane)
+        addComponents(aktionenButton)
 
         // No test hand here anymore: hands are created in setPlayerNames.
     }
