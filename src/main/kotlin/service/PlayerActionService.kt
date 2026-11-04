@@ -109,4 +109,36 @@ class PlayerActionService(
         }
     }
 
+    /**
+     * US-5: Forschung vorantreiben.
+     * Legt eine Handkarte auf den passenden Forschungsstapel.
+     * Kostet 1 Aktionspunkt.
+     */
+    fun advanceResearch(card: ResearchCard) {
+        val game = checkNotNull(rootService.currentGame) {
+            "Kein Spiel gestartet."
+        }
+
+        val faculty = game.faculties[game.facultyAtTurn]
+
+        require(faculty.actionPoints >= 1) {
+            "Nicht genügend Aktionspunkte."
+        }
+
+        require(card in faculty.handCards) {
+            "Die Karte befindet sich nicht auf der Hand."
+        }
+
+        faculty.handCards.remove(card)
+        faculty.addResearch(card)
+        faculty.actionPoints -= 1
+
+        onAllRefreshables {
+            refreshHandCardViews()
+            refreshLiteratureCards()
+            refreshAfterActionPointsChanged()
+        }
+    }
+
+
 }
