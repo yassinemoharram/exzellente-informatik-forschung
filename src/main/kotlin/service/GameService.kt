@@ -4,17 +4,19 @@ import entity.Faculty
 import entity.FacultyGame
 
 /**
- * Manages player turns and action points.
- * Notifies the GUI when the game state changes.
+ * Manages player turns, action points and the endgame.
  */
 class GameService(
     private val rootService: RootService
 ) : AbstractRefreshingService() {
 
+    private var gameFinished = false
+
     /** Creates a new game and makes it available through the root service. */
     fun startNewGame(): FacultyGame {
         val game = FacultyGame()
         rootService.currentGame = game
+        gameFinished = false
         return game
     }
 
@@ -47,7 +49,7 @@ class GameService(
             "Action cost must be positive."
         }
 
-        return getRemainingActionPoints() >= cost
+        return !gameFinished && getRemainingActionPoints() >= cost
     }
 
     /** Deducts action points after a successful action. */
@@ -57,7 +59,7 @@ class GameService(
         }
 
         require(canPerformAction(cost)) {
-            "Not enough action points."
+            "Not enough action points or game already finished."
         }
 
         getCurrentFaculty().actionPoints -= cost
@@ -67,14 +69,35 @@ class GameService(
         }
     }
 
-    /** Checks whether the current player can end their turn. */
+    /** Checks whether all action points have been spent. */
     fun canEndTurn(): Boolean {
         return getRemainingActionPoints() == 0
     }
 
-    /** Ends the current turn and switches to the next player. */
-    fun endTurn() {
+    /**
+     * Starts the final round when the draw stack becomes empty.
+     */
+    fun checkForEndgame() {
+        val game = rootService.currentGame ?: return
+
+        if (game.drawStack.isEmpty() &&
+            game.endgameTurnsLeft == -1 &&
+            game.faculties.size in 2..4
+        ) {
+            game.endgameTurnsLeft = game.faculties.size - 1
+        }
+    }
+
+    /**
+     * Ends the current turn and checks whether the game is over.
+     * Returns true when the game is finished.
+     */
+    fun finishTurn(): Boolean {
         val game = getGame()
+
+        if (gameFinished) {
+            return true
+        }
 
         require(game.faculties.size in 2..4) {
             "The game requires 2 to 4 players."
@@ -84,38 +107,56 @@ class GameService(
             "All action points must be used before ending the turn."
         }
 
+        checkForEndgame()
+
+        if (game.endgameTurnsLeft == 0) {
+            gameFinished = true
+            return true
+        }
+
         game.nextFaculty()
 
         onAllRefreshables {
             refreshAfterTurnChanged()
         }
+
+        return false
+    }
+
+
+    /**
+     * Ends the turn using the normal game-flow interface.
+     */
+    fun endTurn() {
+        finishTurn()
+    }
+
+    /** Returns true if the game is finished. */
+    fun isGameFinished(): Boolean {
+        return gameFinished
+    }
+
+    /** Resets the endgame state for a new game. */
+    fun resetGameFinished() {
+        gameFinished = false
     }
 
     /**
-     *Zieht die oberste Karte vom Stapel und legt sie auf die Hand der aktuellen Fakultät
-     * Wenn der Stapel leer ist, passiert einfach nichts. Zieht man die letzte Karte=>startet die letzte Runde
-     *Bricht mit einer Fehlermeldung (IllegalStateException) ab, falls noch gar kein Spiel gestartet wurde
+     * Draws the top card and adds it to the current faculty's hand.
      */
     fun drawCard() {
         val game = getGame()
 
-        // Wenn keine Karte mehr da ist, brechen wir hier direkt ab und machen nichts
         if (game.drawStack.isEmpty()) {
             return
         }
 
-        //holt die Fakultät (Spieler) die gerade am Zug ist
         val faculty = getCurrentFaculty()
-
-        //nimmt die oberste Karte vom Stapel weg und fügt sie direkt den Handkarten hinzu
         val card = game.drawStack.pop()
         faculty.handCards.add(card)
 
-        // Wenn wir gerade die letzte Karte gezogen haben (Also stapel ist jetzt leer )
-        //und die letzte Runde noch nicht läuft (-1), dann starten wir sie jetzt
         if (game.drawStack.isEmpty() && game.endgameTurnsLeft == -1) {
-            game.endgameTurnsLeft = game.faculties.size
+            game.endgameTurnsLeft = game.faculties.size - 1
         }
-
     }
 }

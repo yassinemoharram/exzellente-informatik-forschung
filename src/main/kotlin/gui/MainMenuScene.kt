@@ -1,5 +1,6 @@
 package gui
 
+import entity.FacultyGame
 import service.Refreshable
 import service.RootService
 import tools.aqua.bgw.components.layoutviews.Pane
@@ -37,6 +38,7 @@ class MainMenuScene(
     private companion object {
         const val MIN_PLAYERS = 2
         const val MAX_PLAYERS = 4
+        const val MAX_NAME_LENGTH = 12
 
         const val PANEL_WIDTH = 700
         const val PANEL_HEIGHT = 900
@@ -260,10 +262,18 @@ class MainMenuScene(
         addButton.isVisible = playerInputs.size < MAX_PLAYERS
     }
 
+    /**
+     * added the check suggested by berke : Names can have at most MAX_NAME_LENGTH characters (i chose 12)
+     * the rest are just usual checks
+     */
     private fun startGame() {
         val names = playerInputs.map { it.text.trim() }
 
         when {
+            names.any { it.length > MAX_NAME_LENGTH } -> {
+                errorLabel.text = "Names can have at most $MAX_NAME_LENGTH characters."
+                return
+            }
             names.any { it.isBlank() } -> {
                 errorLabel.text = "Enter a name for every player."
                 return
@@ -279,6 +289,8 @@ class MainMenuScene(
         onStartClicked(names)
         // Later the game service creates the Faculty objects from this list:
         // rootService.gameService.startNewGame(names)
+
+
     }
 
     init {
@@ -302,5 +314,6 @@ class MainMenuScene(
 
         updateLayout()
         addComponents(contentPanel)
+
     }
 }

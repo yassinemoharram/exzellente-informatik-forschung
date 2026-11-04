@@ -29,46 +29,46 @@ import tools.aqua.bgw.visual.ColorVisual
 class HelloScene(
     private val rootService: RootService
 ) : BoardGameScene(), Refreshable {
-    // Constants
+    /** Constants */
 
     private companion object {
         const val SCENE_WIDTH = 1920
 
-        //Size of every card.
+        /** Size of every card.*/
         const val CARD_WIDTH = 100
         const val CARD_HEIGHT = 140
 
-        //y position of the hand cards (at the bottom of the screen).
+        /** y position of the hand cards (at the bottom of the screen). */
         const val HAND_POS_Y = 910.0
-        //How far a selected hand card is lifted.
+        /** How far a selected hand card is lifted. */
         const val SELECT_LIFT = 30
 
-        //The title "Central Literature".
+        /** The title "Central Literature". */
         const val LABEL_WIDTH = 600
         const val LABEL_HEIGHT = 60
         const val LABEL_POS_X = 660
         const val LABEL_POS_Y = 390
         const val LABEL_FONT_SIZE = 40
 
-        //The row of cards in the middle.
+        /** The row of cards in the middle. */
         const val LITERATURE_CARD_GAP = 15
         const val LITERATURE_CARD_Y = 450
         const val MAX_LITERATURE_CARDS = 6
     }
 
 
-    //Data
-    // Use the real central literature cards from the current game instead of test data.
+    /** Data */
+    /** Use the real central literature cards from the current game instead of test data.*/
     private val literatureCards: List<ResearchCard>
         get() = rootService.currentGame?.centralLiterature ?: emptyList()
 
 
-    //The players, in the order of the names from the menu.
+    /**The players, in the order of the names from the menu. */
     //TODO: later this comes from rootService.currentGame.faculties
     private val faculties = mutableListOf<Faculty>()
 
 
-    // Things that are drawn on the screen
+    /** Things that are drawn on the screen */
     private val cardImageLoader =CardImageLoader()
 
     private val centralLiteratureLabel =Label(
@@ -83,10 +83,10 @@ class HelloScene(
 
     private val literatureCardview =mutableListOf<CardView>()
 
-    // The card pictures of the ACTIVE player's hand.
+    /** The card pictures of the ACTIVE player's hand. */
     private val handCardViews = mutableListOf<CardView>()
 
-    // The currently selected (lifted) hand card. null = none.
+    /** The currently selected (lifted) hand card. null = none. */
     private var selectedHandCard: CardView? = null
 
     /** The selected hand card as entity, or null. For the later "play a card" stories. */
@@ -97,16 +97,16 @@ class HelloScene(
             return faculties.getOrNull(activeIndex)?.handCards?.getOrNull(index)
         }
 
-    //One PlayerAreaView per player, in the order of the names from the menu.
+    /** One PlayerAreaView per player, in the order of the names from the menu. */
     private val playerAreaViews = mutableListOf<PlayerAreaView>()
 
-    //Seat of each player when HE is active; the other seats follow clockwise.
+    /** Seat of each player when HE is active; the other seats follow clockwise. */
     private var seatOrder = listOf<PlayerAreaPosition>()
 
-    //Index of the active player (0 = first name from the menu).
+    /** Index of the active player (0 = first name from the menu). */
     private var activeIndex = 0
 
-    //An extra card area (from the class diagram) invisible and not used yet.
+    /** An extra card area (from the class diagram) invisible and not used yet. */
     val area = Area<CardView>(
         posX = 200,
         posY = 100,
@@ -114,13 +114,14 @@ class HelloScene(
         height = 200
     )
 
-    //Für die Menü mit den 6 Aktionen
+    /** Für die Menü mit den 6 Aktionen */
     private val actionPanel = ActionPanel(rootService)
 
     // True while the player is selecting a target for Konkurrenz ausbremsen.
     private var konkurrenzSelectionActive = false
 
-    // Knopf links neben dem aktuellen Spieler (für die Menü mit den 6 Aktionen )
+
+    /** Knopf links neben dem aktuellen Spieler (für die Menü mit den 6 Aktionen ) */
     private val aktionenButton = Button(
         posX = 25,
         posY = 620,
@@ -135,7 +136,7 @@ class HelloScene(
         }
     }
 
-    //TEST button: every click makes the next player active. Delete when the real turn logic exists.
+    /** TEST button: every click makes the next player active. Delete when the real turn logic exists */
     private val nextPlayerButton = Button(
         posX =1650,
         posY =900,
@@ -153,7 +154,7 @@ class HelloScene(
 
 
 
-//Central literature (the row of cards in the middle)
+/** Central literature (the row of cards in the middle) */
 
 
     /** Redraws the middle row: old pictures out, new pictures in. */
@@ -190,19 +191,19 @@ class HelloScene(
     }
 
     // ------------------------------------------------------------------
-    // Hand cards (bottom of the screen) = hand of the ACTIVE player
+    /** Hand cards (bottom of the screen) = hand of the ACTIVE player */
     // ------------------------------------------------------------------
 
     /** Redraws the hand of the active player. Clicking a card lifts it; clicking again puts it back. */
     override fun refreshHandCardViews() {
-        // Remove the old pictures. The old selection is gone with them.
+        /** Remove the old pictures. The old selection is gone with them. */
         removeComponents(handCardViews)
         handCardViews.clear()
         selectedHandCard=null
 
         val handCards=faculties.getOrNull(activeIndex)?.handCards ?: emptyList()
 
-        // x of the first card, so that the hand is centered.
+        /** x of the first card, so that the hand is centered. */
         var cardPositionX=(SCENE_WIDTH - handCards.size * CARD_WIDTH) / 2
 
         for (card in handCards) {
@@ -223,7 +224,7 @@ class HelloScene(
                     cardView.posY =HAND_POS_Y
                     selectedHandCard =null
                 } else {
-                    //Put the other selected card down first, then lift this one.
+                    /** Put the other selected card down first, then lift this one. */
                     selectedHandCard?.posY =HAND_POS_Y
                     selectedHandCard =cardView
                     cardView.posY =HAND_POS_Y - SELECT_LIFT
@@ -235,7 +236,7 @@ class HelloScene(
     }
 
     // ------------------------------------------------------------------
-    // Player areas
+    /** Player areas */
     // ------------------------------------------------------------------
 
     /**
@@ -317,7 +318,7 @@ class HelloScene(
             view.moveTo(seat, isActive)
         }
 
-        //Show the hand of the new active player.
+        /**Show the hand of the new active player.*/
         refreshHandCardViews()
     }
 
@@ -351,9 +352,10 @@ class HelloScene(
         konkurrenzSelectionActive = false
     }
 
+    /** Start of the scene */
 
     init {
-        // Green table.
+        /** Green table. */
         background = ColorVisual(108, 168, 59)
 
         addComponents(centralLiteratureLabel)
