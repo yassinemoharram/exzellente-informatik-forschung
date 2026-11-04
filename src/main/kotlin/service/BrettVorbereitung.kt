@@ -41,6 +41,10 @@ class BrettVorbereitung {
                 faculty.handCards.add(facultyGame.drawStack.pop()) 
             }
         }
+        repeat(6) {
+            facultyGame.centralLiterature.add(facultyGame.drawStack.pop())
+        }
+
     }
     
     fun ClearStates(facultyGame: FacultyGame) {
