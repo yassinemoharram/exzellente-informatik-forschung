@@ -42,17 +42,21 @@ class ActionPanel(
         }
     }
 
-    //die anderen 5 Plätze sidn für die anderen 5 Aktion(bleiben erstmal frei)
-    private val button2 = Button(
+
+    private val konkurrenzButton = Button(
         posX = 195,
         posY = 10,
         width = 175,
         height = 65,
-        text = "Noch frei"
+        text = "Konkurrenz ausbremsen (2 AP)",
+        font = Font(14),
+        isWrapText = true
     ).apply {
-        isDisabled = true
+        onMouseClicked = {
+            konkurrenzAusbremsen()
+        }
     }
-
+    //die anderen 4 Plätze sidn für die anderen 5 Aktion(bleiben erstmal frei)
     private val button3 = Button(
         posX = 10,
         posY = 90,
@@ -108,7 +112,7 @@ class ActionPanel(
         // 6 Knöpfe + FehlerText auf unsere grüne Hauptfläche
         pane.addAll(
             neueIdeenButton,
-            button2,
+            konkurrenzButton,
             button3,
             button4,
             button5,
@@ -132,6 +136,15 @@ class ActionPanel(
 
         //die eigentliche Aktion macht der Service
         rootService.playerActionService.neueIdeenGewinnen()
+    }
+    /**
+     * Starts the Konkurrenz ausbremsen action.
+     * The player must select an opponent and a research area.
+     */
+    private fun konkurrenzAusbremsen() {
+        fehlerLabel.text = ""
+
+        // TODO: Open the selection of opponent and research area.
     }
 
     /**
