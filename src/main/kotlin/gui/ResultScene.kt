@@ -35,22 +35,22 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
         const val PANEL_WIDTH = 700
         const val PANEL_HEIGHT = 700
 
-        // First score row and the distance between two rows.
+        /** First score row and the distance between two rows. */
         const val ROW_START_Y = 150
         const val ROW_STEP = 70
 
-        // Timing: one tick = 50 ms.
+        /** Timing: one tick = 50 ms. */
         const val TICK_MS = 50
-        const val COUNT_TICKS = 70      // counting takes about 2.5 seconds
-        const val PAUSE_TICKS = 20 // suspense pause: about 1 second
-        const val EASE_POWER = 3  // higher = faster then slows at then end
+        const val COUNT_TICKS = 70      /** counting takes about 2.5 seconds */
+        const val PAUSE_TICKS = 20 /** suspense pause: about 1 second */
+        const val EASE_POWER = 3  /** higher = faster then slows at then end */
 
-        // Fireworks.
-        val BURST_TICKS = listOf(0, 10, 22, 34, 48)   // at which tick a new burst starts
+        /** Fireworks. */
+        val BURST_TICKS = listOf(0, 10, 22, 34, 48)   /** at which tick a new burst starts */
         const val PARTICLES_PER_BURST = 30
         const val PARTICLE_SIZE = 10
-        const val PARTICLE_LIFE = 40                  // ticks until a particle has faded away
-        const val GRAVITY = 0.25                      // makes the particles fall down a bit
+        const val PARTICLE_LIFE = 40                  /** ticks until a particle has faded away */
+        const val GRAVITY = 0.25                      /** makes the particles fall down a bit */
         val FIREWORK_COLORS = listOf(
             Color(0xFF5555), Color(0xFFE132), Color(0x55FF88), Color(0x55AAFF), Color(0xFF66FF)
         )
@@ -81,7 +81,7 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
     )
 
 
-    // Screen parts
+    /** Screen parts */
 
 
     private val contentPanel = Pane<UIComponent>(
@@ -140,7 +140,7 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
     }
 
 
-    // State of the show
+    /** State of the show */
 
 
     private var rows = listOf<Row>()
@@ -160,7 +160,7 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
     private val particles = mutableListOf<Particle>()
 
 
-    // Public function
+    /** Public function */
 
 
     /**
@@ -170,7 +170,7 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
      * @param winners all players with the highest score (more than one = tie)
      */
     fun showResult(scores: Map<Faculty, Int>, winners: List<Faculty>) {
-        // A new show: stop an older one and clean up everything it left behind
+        /** A new show: stop an older one and clean up everything it left behind */
         runId++
         clearParticles()
         scoreLabels.forEach { contentPanel.remove(it) }
@@ -181,7 +181,7 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
         rows = scores.entries.sortedByDescending { it.value }.map { Row(it.key, it.value) }
         shown = IntArray(rows.size)
 
-        // All rows start at 0 points, in white
+        /** All rows start at 0 points, in white */
         rows.forEachIndexed { i, row ->
             val label = Label(
                 text = rowText(row, 0),
@@ -203,7 +203,7 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
     }
 
 
-    // The tick loop
+    /** The tick loop */
 
 
     /** Waits one tick, then does one step of the show and (if it is not over) schedules the next */
@@ -234,8 +234,8 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
         phaseTicks++
 
         val maxScore = rows.maxOfOrNull { it.points } ?: 0
-        // The common speed limit: it grows from 0 up to the highest score,
-        // fast at the start and slower and slower at the end (ease-out).
+        /** The common speed limit: it grows from 0 up to the highest score,
+        * fast at the start and slower and slower at the end (ease-out) */
         val progress = phaseTicks.toDouble() / COUNT_TICKS
         val eased = 1.0 - (1.0 - progress).pow(EASE_POWER)
         val limit = (maxScore * eased).toInt()
@@ -283,7 +283,7 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
     }
 
 
-    // Reveal, skip, finish
+    /** Reveal, skip, finish */
 
 
     /** Shows the winner text and turns the rows of the winners yellow */
@@ -320,11 +320,12 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
         skipButton.isVisible = false
     }
 
-    // Fireworks
+    /** Fireworks */
+
 
     /** One burst: many small squares fly out from one point in all directions */
     private fun launchBurst() {
-        // Bursts happen at the left or the right side, so the scores stay readable
+        /** Bursts happen at the left or the right side, so the scores stay readable */
         val centerX = if (Random.nextBoolean()) Random.nextDouble(150.0, 500.0)
         else Random.nextDouble(1420.0, 1770.0)
         val centerY = Random.nextDouble(150.0, 600.0)
@@ -357,7 +358,7 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
 
             particle.x += particle.vx
             particle.y += particle.vy
-            particle.vy += GRAVITY      // falls down more and more
+            particle.vy += GRAVITY      /** falls down more and more */
             particle.life--
 
             if (particle.life <= 0) {
@@ -378,7 +379,7 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
     }
 
 
-    // Helper
+    /** Helper */
 
     private fun rowText(row: Row, value: Int): String =
         "${row.faculty.name}: $value points"
