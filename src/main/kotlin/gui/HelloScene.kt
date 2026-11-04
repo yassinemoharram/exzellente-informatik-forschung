@@ -117,6 +117,9 @@ class HelloScene(
     //Für die Menü mit den 6 Aktionen
     private val actionPanel = ActionPanel(rootService)
 
+    // True while the player is selecting a target for Konkurrenz ausbremsen.
+    private var konkurrenzSelectionActive = false
+
     // Knopf links neben dem aktuellen Spieler (für die Menü mit den 6 Aktionen )
     private val aktionenButton = Button(
         posX = 25,
@@ -301,7 +304,7 @@ class HelloScene(
     fun setActivePlayer(index: Int) {
         val playerCount = playerAreaViews.size
         if (playerCount == 0 || index !in 0 until playerCount) return
-
+        cancelKonkurrenzSelection()
         activeIndex = index
 
         playerAreaViews.forEachIndexed { i, view ->
@@ -334,7 +337,20 @@ class HelloScene(
         }
 
     }
-    // Start of the scene
+    /**
+     * Starts the target selection for Konkurrenz ausbremsen.
+     */
+    private fun startKonkurrenzSelection() {
+        konkurrenzSelectionActive = true
+    }
+
+    /**
+     * Cancels the current Konkurrenz ausbremsen selection.
+     */
+    private fun cancelKonkurrenzSelection() {
+        konkurrenzSelectionActive = false
+    }
+
 
     init {
         // Green table.
@@ -352,6 +368,11 @@ class HelloScene(
         addComponents(actionPanel.pane)
         addComponents(aktionenButton)
 
-        // No test hand here anymore: hands are created in setPlayerNames.
+        actionPanel.onKonkurrenzAusbremsenRequested = {
+            startKonkurrenzSelection()
+        }
+
+
+
     }
 }
