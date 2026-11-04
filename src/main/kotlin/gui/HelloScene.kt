@@ -6,358 +6,352 @@ import entity.ResearchArea
 import entity.ResearchCard
 import entity.ResearchTopic
 import service.Refreshable
+import service.RootService
 import tools.aqua.bgw.components.container.Area
-import tools.aqua.bgw.components.container.CardStack
 import tools.aqua.bgw.components.gamecomponentviews.CardView
-import tools.aqua.bgw.components.layoutviews.Pane
+import tools.aqua.bgw.components.uicomponents.Button
 import tools.aqua.bgw.components.uicomponents.Label
+import tools.aqua.bgw.core.Alignment
 import tools.aqua.bgw.core.BoardGameScene
 import tools.aqua.bgw.util.Font
 import tools.aqua.bgw.visual.ColorVisual
 
 /**
- * Gibt den Namen eines Forschungsbereichs zurück
- * Dieser Name wird im Fenster angezeigt
+ * The game scene: central literature, the player areas and the hand cards.
+ *
+ * HOW THE TABLE WORKS (hotseat)
+ * -----------------------------
+ * - All players use the same screen and take turns.
+ * - The ACTIVE player's area is always at the bottom, big, with his hand cards below it.
+ * - The other players only show their hand face-down inside their own area.
+ * - When the turn changes ([setActivePlayer]) all areas jump to new seats.
  */
-private fun displayName(area: ResearchArea): String = when (area) {
-    ResearchArea.AI -> "AI"
-    ResearchArea.IT_SECURITY -> "IT Security"
-    ResearchArea.SE -> "SE"
-    ResearchArea.THEORETICAL -> "Theoretical"
-}
+class HelloScene(
+    private val rootService: RootService
+) : BoardGameScene(), Refreshable {
+    // Constants
 
-/**
- * Die Spielszene
- * Hier werden die Karten und Bereiche von Spieler 1 angezeigt
- */
-class HelloScene : BoardGameScene(), Refreshable {
-
-    /**
-     * Werte, die an mehreren Stellen in dieser Szene benutzt werden.
-     */
     private companion object {
         const val SCENE_WIDTH = 1920
 
-        //Größe der Karten
+        //Size of every card.
         const val CARD_WIDTH = 100
         const val CARD_HEIGHT = 140
 
-        //Höhe der Handkarten
+        //y position of the hand cards (at the bottom of the screen).
         const val HAND_POS_Y = 910.0
+        //How far a selected hand card is lifted.
+        const val SELECT_LIFT = 30
 
-        //Größe und Position der Überschrift
+        //The title "Central Literature".
         const val LABEL_WIDTH = 600
         const val LABEL_HEIGHT = 60
         const val LABEL_POS_X = 660
-        const val LABEL_POS_Y = 320
+        const val LABEL_POS_Y = 390
         const val LABEL_FONT_SIZE = 40
 
-        //Größe und Abstand der Forschungsstapel
-        const val STACK_WIDTH = 130
-        const val STACK_HEIGHT = 200
-        const val STACK_GAP = 5
-
-        //Abstand und Höhe der Literaturkarten
+        //The row of cards in the middle.
         const val LITERATURE_CARD_GAP = 15
-        const val LITERATURE_CARD_Y = 400
+        const val LITERATURE_CARD_Y = 450
         const val MAX_LITERATURE_CARDS = 6
-
-        //Heller, durchsichtiger Hintergrund für leere Stapel
-        val SLOT_VISUAL = ColorVisual(255, 255, 255, 50)
-
-        //Die Handkarte, die gerade ausgewählt ist
-        private var selectedHandCard: CardView? = null
     }
 
-    //Überschrift über den Karten in der Mitte
-    private val centralLiteratureLabel = Label(
-        width = LABEL_WIDTH,
-        height = LABEL_HEIGHT,
-        posX = LABEL_POS_X,
-        posY = LABEL_POS_Y,
-        text = "Central Literature",
-        font = Font(size = LABEL_FONT_SIZE)
+
+    //Data
+    // Use the real central literature cards from the current game instead of test data.
+    private val literatureCards: List<ResearchCard>
+        get() = rootService.currentGame?.centralLiterature ?: emptyList()
+
+
+    //The players, in the order of the names from the menu.
+    //TODO: later this comes from rootService.currentGame.faculties
+    private val faculties = mutableListOf<Faculty>()
+
+
+    // Things that are drawn on the screen
+    private val cardImageLoader =CardImageLoader()
+
+    private val centralLiteratureLabel =Label(
+        width =LABEL_WIDTH,
+        height =LABEL_HEIGHT,
+        posX =LABEL_POS_X,
+        posY =LABEL_POS_Y,
+        text ="Central Literature",
+        alignment = Alignment.CENTER,
+        font = Font(size =LABEL_FONT_SIZE)
     )
 
-    //Testdaten für die Karten in der Mitte
-    private val testFacultyGame = FacultyGame()
-    private val literatureCards = testFacultyGame.centralLiterature
+    private val literatureCardview =mutableListOf<CardView>()
 
-    //Hier werden die sichtbaren Kartenansichten gespeichert
-    private val literatureCardview = mutableListOf<CardView>()
-
-    /**
-     * Fügt sechs Testkarten zur Literatur in der Mitte hinzu.
-     * Die alten Karten werden zuerst entfernt, damit keine doppelten entstehen.
-     */
-    private fun createTestLiteratureCards() {
-        literatureCards.clear()
-
-        literatureCards.add(ResearchCard(ResearchArea.SE, ResearchTopic.ACE))
-        literatureCards.add(ResearchCard(ResearchArea.AI, ResearchTopic.JACK))
-        literatureCards.add(ResearchCard(ResearchArea.IT_SECURITY, ResearchTopic.ACE))
-        literatureCards.add(ResearchCard(ResearchArea.THEORETICAL, ResearchTopic.THREE))
-        literatureCards.add(ResearchCard(ResearchArea.THEORETICAL, ResearchTopic.SIX))
-        literatureCards.add(ResearchCard(ResearchArea.SE, ResearchTopic.NINE))
-    }
-
-    /**
-     * Zeichnet die Karten in der Mitte neu.
-     * Alte Kartenansichten werden entfernt und durch die aktuellen ersetzt.
-     */
-    override fun refreshLiteratureCards() {
-        //Es dürfen höchstens sechs Karten in der Mitte liegen
-        require(literatureCards.size <= MAX_LITERATURE_CARDS) {
-            "Die zentrale Literatur darf höchstens sechs Karten enthalten"
-        }
-
-        //Alte Karten von der Szene entfernen
-        removeComponents(literatureCardview)
-        literatureCardview.clear()
-
-        //Breite der ganzen Kartenreihe berechnen
-        val totalWidth =
-            literatureCards.size * CARD_WIDTH +
-                    (literatureCards.size - 1).coerceAtLeast(0) * LITERATURE_CARD_GAP
-
-        //Startpunkt so berechnen, dass die Reihe mittig steht
-        var startX = (SCENE_WIDTH - totalWidth) / 2
-
-        for (card in literatureCards) {
-            //Ansicht für die Karte erstellen
-            val cardView = CardView(
-                posX = startX,
-                posY = LITERATURE_CARD_Y,
-                width = CARD_WIDTH,
-                height = CARD_HEIGHT,
-                front = cardImageLoader.frontImageFor(card.suit, card.value)
-            ).apply {
-                //Die Karte kann mit der Maus bewegt werden
-                isDraggable = true
-            }
-
-            //Karte merken und auf der Szene anzeigen
-            literatureCardview.add(cardView)
-            addComponents(cardView)
-
-            // nächste Karte rechts daneben platzieren
-            startX += CARD_WIDTH + LITERATURE_CARD_GAP
-        }
-    }
-
-    //Der äußere Bereich ist gelb, wenn Spieler 1 am Zug ist
-    private val player1ActiveBackground = Pane<CardView>(
-        posX = 440,
-        posY = 650,
-        width = 1040,
-        height = 410,
-        visual = ColorVisual(255, 225, 50)
-    )
-
-    //Grüner Bereich innerhalb des gelben Randes
-    private val player1Background = Pane<CardView>(
-        posX = 446,
-        posY = 656,
-        width = 1028,
-        height = 398,
-        visual = ColorVisual(145, 210, 125)
-    )
-
-    /**
-     * Ändert die Anzeige von Spieler 1.
-     * Wenn Spieler 1 am Zug ist, wird der Rand gelb und der Name zeigt „aktiv“.
-     */
-    fun setPlayer1Active(isActive: Boolean) {
-        //Gelb anzeigen, wenn Spieler 1 am Zug ist
-        player1ActiveBackground.visual = if (isActive) {
-            ColorVisual(255, 225, 50)
-        } else {
-            //Gleiche Farbe wie der Hintergrund, damit der gelbe Rand verschwindet
-            ColorVisual(108, 168, 59)
-        }
-
-        //Der innere Bereich bleibt grün
-        player1Background.visual = ColorVisual(145, 210, 125)
-
-        //Text an den Zug von Spieler 1 anpassen
-        player1Label.text = if (isActive) "Spieler 1 (aktiv)" else "Spieler 1"
-    }
-
-    //Test-Spieler mit Beispielkarten
-    private val testFaculty = Faculty("player1")
-    private val handCards = testFaculty.handCards
-
-    //Lädt die Bilder für die Karten
-    private val cardImageLoader = CardImageLoader()
-
-    // Hier werden die Ansichten der Handkarten gespeichert
+    // The card pictures of the ACTIVE player's hand.
     private val handCardViews = mutableListOf<CardView>()
 
-    /**
-     * Fügt vier Beispielkarten zur Hand hinzu.
-     */
-    private fun createTestHandCards() {
-        handCards.clear()
+    // The currently selected (lifted) hand card. null = none.
+    private var selectedHandCard: CardView? = null
 
-        handCards.add(ResearchCard(ResearchArea.SE, ResearchTopic.SEVEN))
-        handCards.add(ResearchCard(ResearchArea.AI, ResearchTopic.ACE))
-        handCards.add(ResearchCard(ResearchArea.IT_SECURITY, ResearchTopic.FOUR))
-        handCards.add(ResearchCard(ResearchArea.THEORETICAL, ResearchTopic.TWO))
-    }
+    /** The selected hand card as entity, or null. For the later "play a card" stories. */
+    val selectedCard: ResearchCard?
+        get() {
+            val view =selectedHandCard ?: return null
+            val index =handCardViews.indexOf(view)
+            return faculties.getOrNull(activeIndex)?.handCards?.getOrNull(index)
+        }
 
-    // Ein zusätzlicher Kartenbereich. Er wird hier nur zur Szene hinzugefügt.
-    val area =Area<CardView>(
+    //One PlayerAreaView per player, in the order of the names from the menu.
+    private val playerAreaViews = mutableListOf<PlayerAreaView>()
+
+    //Seat of each player when HE is active; the other seats follow clockwise.
+    private var seatOrder = listOf<PlayerAreaPosition>()
+
+    //Index of the active player (0 = first name from the menu).
+    private var activeIndex = 0
+
+    //An extra card area (from the class diagram) invisible and not used yet.
+    val area = Area<CardView>(
         posX = 200,
         posY = 100,
         width = 400,
         height = 200
     )
 
-    /**
-     * Zeichnet die Handkarten neu.
-     * Beim Anklicken einer Karte wird sie etwas nach oben geschoben.
-     */
-    override fun refreshHandCardViews() {
-        //Alte Kartenansichten entfernen
-        removeComponents(handCardViews)
-        handCardViews.clear()
+    //Für die Menü mit den 6 Aktionen
+    private val actionPanel = ActionPanel(rootService)
 
-        // Startpunkt berechnen, damit die Karten mittig stehen
-        var cardPositionX =
-            (SCENE_WIDTH - handCards.size * CARD_WIDTH) / 2
-
-        for (card in handCards) {
-            //Ansicht für die Karte erstellen
-            val cardView = CardView(
-                posX = cardPositionX,
-                posY = HAND_POS_Y,
-                width = CARD_WIDTH,
-                height = CARD_HEIGHT,
-                front = cardImageLoader.frontImageFor(card.suit, card.value)
-            ).apply {
-                //Die Karte kann mit der Maus bewegt werden
-                isDraggable = true
-            }
-
-            //Karte merken und auf der Szene anzeigen
-            handCardViews.add(cardView)
-            addComponents(cardView)
-
-            //Karte beim Anklicken auswählen oder abwählen
-            cardView.onMouseClicked = {
-                if (selectedHandCard == cardView) {
-                    //Ausgewählte Karte wieder nach unten setzen
-                    cardView.posY = HAND_POS_Y
-                    selectedHandCard = null
-                } else {
-                    //Zuerst eine andere ausgewählte Karte zurücksetzen
-                    selectedHandCard?.posY = HAND_POS_Y
-
-                    // Diese Karte auswählen und etwas anheben
-                    selectedHandCard = cardView
-                    cardView.posY = HAND_POS_Y - 30
-                }
-            }
-
-            //Die nächste Karte rechts daneben platzieren
-            cardPositionX += CARD_WIDTH
+    // Knopf links neben dem aktuellen Spieler (für die Menü mit den 6 Aktionen )
+    private val aktionenButton = Button(
+        posX = 25,
+        posY = 620,
+        width = 175,
+        height = 60,
+        text = "Aktionen",
+        font = Font(20)
+    ).apply {
+        onMouseClicked = {
+            //Panel öffnen oder wieder schließen
+            actionPanel.pane.isVisible = !actionPanel.pane.isVisible
         }
     }
 
-    //XPosition des ersten Forschungsstapels
-    private val stacksStartX = 470
+    //TEST button: every click makes the next player active. Delete when the real turn logic exists.
+    private val nextPlayerButton = Button(
+        posX =1650,
+        posY =900,
+        width =220,
+        height =60,
+        text ="Next player (test)"
+    ).apply {
+        onMouseClicked = {
+            if (playerAreaViews.isNotEmpty()) {
+                setActivePlayer((activeIndex + 1) % playerAreaViews.size)
+            }
+        }
+    }
 
-    //Ein leerer Stapel für jeden Forschungsbereich
-    val researchAreas: Map<ResearchArea, CardStack<CardView>> =
-        ResearchArea.entries.withIndex().associate { (index, entry) ->
-            entry to CardStack<CardView>(
-                posX = stacksStartX + index * (STACK_WIDTH + STACK_GAP),
-                posY = 700,
-                width = STACK_WIDTH,
-                height = STACK_HEIGHT,
-                visual = SLOT_VISUAL
-            )
+
+
+
+//Central literature (the row of cards in the middle)
+
+
+    /** Redraws the middle row: old pictures out, new pictures in. */
+    override fun refreshLiteratureCards() {
+        require(literatureCards.size <= MAX_LITERATURE_CARDS) {
+            "The central literature may contain at most six cards"
         }
 
-    //Stapel für die veröffentlichten Karten
-    val publishArea = CardStack<CardView>(
-        posX = 1078,
-        posY = 700,
-        width = 370,
-        height = STACK_HEIGHT,
-        visual = SLOT_VISUAL
-    )
+        removeComponents(literatureCardview)
+        literatureCardview.clear()
 
-    //Überschrift über dem Veröffentlichungsstapel
-    val publishLabel = Label(
-        posX = 1090,
-        posY = 700,
-        width = 300,
-        height = 30,
-        text = "Publish Area"
-    )
+        val totalWidth =
+            literatureCards.size * CARD_WIDTH +
+                    (literatureCards.size - 1).coerceAtLeast(0) * LITERATURE_CARD_GAP
 
-    //Name von Spieler 1 oben im Spielerbereich
-    private val player1Label = Label(
-        posX = 320,
-        posY = 660,
-        width = 500,
-        height = 40,
-        text = "Spieler 1",
-        font = Font(size = 30)
-    )
+        var startX = (SCENE_WIDTH - totalWidth) / 2
 
-    //Überschriften über den Forschungsstapeln
-    val researchLabels: Map<ResearchArea, Label> =
-        ResearchArea.entries.withIndex().associate { (index, entry) ->
-            entry to Label(
-                posX = stacksStartX + index * (STACK_WIDTH + STACK_GAP),
-                posY = 700,
-                width = STACK_WIDTH,
-                height = 30,
-                text = displayName(entry)
-            )
+        for (card in literatureCards) {
+            val cardView = CardView(
+                posX =startX,
+                posY =LITERATURE_CARD_Y,
+                width =CARD_WIDTH,
+                height =CARD_HEIGHT,
+                front =cardImageLoader.frontImageFor(card.suit, card.value)
+            ).apply {
+                isDraggable= true
+            }
+
+            literatureCardview.add(cardView)
+            addComponents(cardView)
+
+            startX+=CARD_WIDTH + LITERATURE_CARD_GAP
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Hand cards (bottom of the screen) = hand of the ACTIVE player
+    // ------------------------------------------------------------------
+
+    /** Redraws the hand of the active player. Clicking a card lifts it; clicking again puts it back. */
+    override fun refreshHandCardViews() {
+        // Remove the old pictures. The old selection is gone with them.
+        removeComponents(handCardViews)
+        handCardViews.clear()
+        selectedHandCard=null
+
+        val handCards=faculties.getOrNull(activeIndex)?.handCards ?: emptyList()
+
+        // x of the first card, so that the hand is centered.
+        var cardPositionX=(SCENE_WIDTH - handCards.size * CARD_WIDTH) / 2
+
+        for (card in handCards) {
+            val cardView = CardView(
+                posX =cardPositionX,
+                posY =HAND_POS_Y,
+                width =CARD_WIDTH,
+                height =CARD_HEIGHT,
+                front =cardImageLoader.frontImageFor(card.suit, card.value)
+            )
+
+            handCardViews.add(cardView)
+            addComponents(cardView)
+
+            cardView.onMouseClicked = {
+                if (selectedHandCard ==cardView) {
+                    // Already selected -> put it back down.
+                    cardView.posY =HAND_POS_Y
+                    selectedHandCard =null
+                } else {
+                    //Put the other selected card down first, then lift this one.
+                    selectedHandCard?.posY =HAND_POS_Y
+                    selectedHandCard =cardView
+                    cardView.posY =HAND_POS_Y - SELECT_LIFT
+                }
+            }
+
+            cardPositionX +=CARD_WIDTH
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Player areas
+    // ------------------------------------------------------------------
 
     /**
-     * Startet die Szene:
-     * setzt den Hintergrund, fügt die Bereiche hinzu und zeigt die Testkarten.
+     * Called from the main menu with the entered names.
+     * Creates one area per player. The first player starts as the active one (bottom).
      */
+    fun setPlayerNames(names: List<String>) {
+        if (names.size !in 2..4) return
+
+        //Das vorbereitete Spiel vom Service holen
+        val game = rootService.currentGame ?: return
+
+        // Remove areas and players of an earlier game, if there are any.
+        playerAreaViews.forEach { it.removeFrom(this) }
+        playerAreaViews.clear()
+        faculties.clear()
+
+        seatOrder = when (names.size) {
+            2 -> listOf(PlayerAreaPosition.BOTTOM, PlayerAreaPosition.TOP)
+
+            3 -> listOf(
+                PlayerAreaPosition.BOTTOM,
+                PlayerAreaPosition.LEFT,
+                PlayerAreaPosition.TOP
+            )
+
+            else -> listOf(
+                PlayerAreaPosition.BOTTOM,
+                PlayerAreaPosition.LEFT,
+                PlayerAreaPosition.TOP,
+                PlayerAreaPosition.RIGHT
+            )
+        }
+
+        activeIndex = 0
+
+        names.forEachIndexed { index, _ ->
+
+            //Den echten Spieler aus dem vorbereiteten Spiel nehmen
+            val faculty = game.faculties[index]
+            faculties.add(faculty)
+
+            val playerAreaView = PlayerAreaView(
+                faculty =faculty,
+                position =seatOrder[index],
+                initiallyActive =index == 0,
+                loader =cardImageLoader
+            )
+
+            playerAreaViews.add(playerAreaView)
+            playerAreaView.addTo(this)
+        }
+
+        // The areas were added AFTER the hand cards, so they would be drawn on top of them.
+        // Redrawing the hand puts the cards back on top.
+        refreshHandCardViews()
+    }
+
+
+    /**
+     * Makes one player active. The seats rotate so that he sits at the bottom
+     * Also shows his hand at the bottom and hides it (face-down) in the other areas
+     *
+     * @param index which player (0 = first name from the menu)
+     */
+    fun setActivePlayer(index: Int) {
+        val playerCount = playerAreaViews.size
+        if (playerCount == 0 || index !in 0 until playerCount) return
+
+        activeIndex = index
+
+        playerAreaViews.forEachIndexed { i, view ->
+            val seat = seatOrder[(i - index + playerCount) % playerCount]
+            val isActive = i == index
+
+            //Border + "(active)" + redraw of the cards (face-down hand only if not active) ...
+            view.updateActiveHighlight(isActive)
+            //and seat + size.
+            view.moveTo(seat, isActive)
+        }
+
+        //Show the hand of the new active player.
+        refreshHandCardViews()
+    }
+
+    // Update the GUI when the active faculty changes.
+    override fun refreshAfterTurnChanged() {
+        val game = rootService.currentGame ?: return
+        setActivePlayer(game.facultyAtTurn)
+    }
+
+    /**
+     * From the class diagram: only changes the highlight of player 1 (no moving).
+     * For the real turn change use [setActivePlayer].
+     */
+    fun setPlayer1Active(isActive: Boolean) {
+        playerAreaViews.forEachIndexed { index, view ->
+            view.updateActiveHighlight(index == 0 && isActive)
+        }
+
+    }
+    // Start of the scene
+
     init {
-        //Hintergrundfarbe der ganzen Szene
+        // Green table.
         background = ColorVisual(108, 168, 59)
 
-        //Überschrift für die Karten in der Mitte anzeigen
         addComponents(centralLiteratureLabel)
+        addComponents(nextPlayerButton)
 
-        //Spieler 1 ist am Anfang nicht aktiv.
-        //Ändere false zu true, wenn Spieler 1 am Anfang am Zug ist.
-        setPlayer1Active(true)
-
-        //Erst äußeren, dann inneren Bereich hinzufügen, damit der gelbe Rand sichtbar bleibt
-        addComponents(player1ActiveBackground)
-        addComponents(player1Background)
-
-        //Name nach den Hintergründen hinzufügen, damit er nicht verdeckt wird
-        addComponents(player1Label)
-
-        //Forschungsstapel und ihre Namen anzeigen
-        researchAreas.values.forEach { addComponents(it) }
-        researchLabels.values.forEach { addComponents(it) }
-
-        //Veröffentlichungsstapel und Überschrift anzeigen
-        addComponents(publishArea)
-        addComponents(publishLabel)
-
-        //Testkarten für die Mitte erstellen und anzeigen
-        createTestLiteratureCards()
+        // The middle row with test cards (not part of US-7)
         refreshLiteratureCards()
 
-        //Zusätzlichen Kartenbereich hinzufügen
         addComponents(area)
 
-        //Handkarten erstellen und anzeigen
-        createTestHandCards()
-        refreshHandCardViews()
+        //Aktionsmenü und Knopf auf dem Spielfeld anzeigen
+        addComponents(actionPanel.pane)
+        addComponents(aktionenButton)
+
+        // No test hand here anymore: hands are created in setPlayerNames.
     }
 }

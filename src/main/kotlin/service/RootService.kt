@@ -1,26 +1,30 @@
 package service
 
 import entity.FacultyGame
-
-// Der Hauptservice der alle anderen Services und das laufende Spiel zusammenhält
+/**
+ * Central service for managing the game services.
+ */
 class RootService {
 
-    // Unterservices erstellen und mit diesem RootService verbinden
+    // Game services
     val gameService = GameService(this)
     val playerActionService = PlayerActionService(this)
 
-    // Das aktuelle Spiel (am Anfang noch null, also noch kein Spiel gestartet)
+    // Action log service (US-8)
+    val actionLogService = ActionLogService()
+
+    // Current game
     var currentGame: FacultyGame? = null
 
-    // Fügt ein Refreshable bei allen Services hinzu
+    // Register a refreshable with all services
     fun addRefreshable(newRefreshable: Refreshable) {
         gameService.addRefreshable(newRefreshable)
         playerActionService.addRefreshable(newRefreshable)
+        actionLogService.addRefreshable(newRefreshable)
     }
 
-    // Fügt mehrere Refreshables auf einmal hinzu
+    // Register multiple refreshables
     fun addRefreshables(vararg newRefreshables: Refreshable) {
         newRefreshables.forEach { addRefreshable(it) }
-
     }
 }

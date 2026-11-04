@@ -12,6 +12,14 @@ class GameService(
 
     private var gameFinished = false
 
+    /** Creates a new game and makes it available through the root service. */
+    fun startNewGame(): FacultyGame {
+        val game = FacultyGame()
+        rootService.currentGame = game
+        gameFinished = false
+        return game
+    }
+
     /** Returns the currently active game. */
     private fun getGame(): FacultyGame {
         return checkNotNull(rootService.currentGame) {
@@ -115,6 +123,7 @@ class GameService(
         return false
     }
 
+
     /**
      * Ends the turn using the normal game-flow interface.
      */
@@ -130,5 +139,24 @@ class GameService(
     /** Resets the endgame state for a new game. */
     fun resetGameFinished() {
         gameFinished = false
+    }
+
+    /**
+     * Draws the top card and adds it to the current faculty's hand.
+     */
+    fun drawCard() {
+        val game = getGame()
+
+        if (game.drawStack.isEmpty()) {
+            return
+        }
+
+        val faculty = getCurrentFaculty()
+        val card = game.drawStack.pop()
+        faculty.handCards.add(card)
+
+        if (game.drawStack.isEmpty() && game.endgameTurnsLeft == -1) {
+            game.endgameTurnsLeft = game.faculties.size - 1
+        }
     }
 }
