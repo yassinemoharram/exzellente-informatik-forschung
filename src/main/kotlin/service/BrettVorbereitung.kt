@@ -25,7 +25,11 @@ class BrettVorbereitung {
         /**
         Erstellt für jeden spieler eine Fakultät
         Erzeugt, mischt und stapelt alle Karten.**/
-        playerNames.forEach { facultyGame.faculties.add(Faculty(it)) } 
+        playerNames.forEach { facultyGame.faculties.add(Faculty(it)) }
+
+        //Der erste Spieler bekommt zu Beginn seine 2 AP
+        facultyGame.faculties[0].resetActionPoints()
+
         shuffleDeck(generateDeck()).forEach { facultyGame.drawStack.push(it) } 
         /** 
         Wiederholt die Austeilrunde fünfmal.

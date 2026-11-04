@@ -44,12 +44,18 @@ class BrettVorbereitungTest {
         val faculties = preparation.facultyGame.faculties
         assertEquals(listOf("Ada", "Grace"), faculties.map(Faculty::name))
         assertEquals(listOf(5, 5), faculties.map { it.handCards.size })
-        assertEquals(42, preparation.facultyGame.drawStack.size)
+        //36 Karten bleiben nach dem Austeilen und der zentralen Literatur übrig
+        assertEquals(36, preparation.facultyGame.drawStack.size)
 
+
+        // Alle Karten zählen(Handkarten, Nachziehstapel und zentrale Literatur)
         val dealtAndUndealtCards = faculties.flatMap { it.handCards } +
-            preparation.facultyGame.drawStack
+                preparation.facultyGame.drawStack +
+                preparation.facultyGame.centralLiterature
+
         assertEquals(52, dealtAndUndealtCards.size)
         assertEquals(52, dealtAndUndealtCards.toSet().size)
+
     }
 
     @Test
