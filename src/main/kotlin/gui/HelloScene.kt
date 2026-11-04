@@ -14,6 +14,7 @@ import tools.aqua.bgw.core.Alignment
 import tools.aqua.bgw.core.BoardGameScene
 import tools.aqua.bgw.util.Font
 import tools.aqua.bgw.visual.ColorVisual
+import service.RootService
 
 /**
  * The game scene: central literature, the player areas and the hand cards.
@@ -25,9 +26,9 @@ import tools.aqua.bgw.visual.ColorVisual
  * - The other players only show their hand face-down inside their own area.
  * - When the turn changes ([setActivePlayer]) all areas jump to new seats.
  */
-class HelloScene : BoardGameScene(), Refreshable {
-
-
+class HelloScene(
+    private val rootService: RootService
+) : BoardGameScene(), Refreshable {
     // Constants
 
     private companion object {
@@ -113,6 +114,24 @@ class HelloScene : BoardGameScene(), Refreshable {
         width = 400,
         height = 200
     )
+
+    //Für die Menü mit den 6 Aktionen
+    private val actionPanel = ActionPanel(rootService)
+
+    // Knopf links neben dem aktuellen Spieler (für die Menü mit den 6 Aktionen )
+    private val aktionenButton = Button(
+        posX = 25,
+        posY = 620,
+        width = 175,
+        height = 60,
+        text = "Aktionen",
+        font = Font(20)
+    ).apply {
+        onMouseClicked = {
+            //Panel öffnen oder wieder schließen
+            actionPanel.pane.isVisible = !actionPanel.pane.isVisible
+        }
+    }
 
     //TEST button: every click makes the next player active. Delete when the real turn logic exists.
     private val nextPlayerButton = Button(
@@ -234,6 +253,9 @@ class HelloScene : BoardGameScene(), Refreshable {
     fun setPlayerNames(names: List<String>) {
         if (names.size !in 2..4) return
 
+        //Das vorbereitete Spiel vom Service holen
+        val game = rootService.currentGame ?: return
+
         // Remove areas and players of an earlier game, if there are any.
         playerAreaViews.forEach { it.removeFrom(this) }
         playerAreaViews.clear()
@@ -258,16 +280,10 @@ class HelloScene : BoardGameScene(), Refreshable {
 
         activeIndex = 0
 
-        names.forEachIndexed { index, name ->
-            // TEMPORARY: later the service gives us the real Faculty objects.
-            // The random hand cards are only here so you can see the GUI working.
-            val faculty = Faculty(name).also { f ->
-                repeat(5) {
-                    f.handCards.add(
-                        ResearchCard(ResearchArea.entries.random(), ResearchTopic.entries.random())
-                    )
-                }
-            }
+        names.forEachIndexed { index, _ ->
+
+            //Den echten Spieler aus dem vorbereiteten Spiel nehmen
+            val faculty = game.faculties[index]
             faculties.add(faculty)
 
             val playerAreaView = PlayerAreaView(
@@ -337,6 +353,10 @@ class HelloScene : BoardGameScene(), Refreshable {
         refreshLiteratureCards()
 
         addComponents(area)
+
+        //Aktionsmenü und Knopf auf dem Spielfeld anzeigen
+        addComponents(actionPanel.pane)
+        addComponents(aktionenButton)
 
         // No test hand here anymore: hands are created in setPlayerNames.
     }
