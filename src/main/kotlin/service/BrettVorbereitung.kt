@@ -9,7 +9,7 @@ import entity.ResearchTopic
 
 
 
-class BrettVorbereitung { 
+class  BrettVorbereitung {
     val facultyGame = FacultyGame() 
 
     fun prepareBoard(playerNames: List<String>) { 
