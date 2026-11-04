@@ -10,7 +10,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.util.Stack
 
-class PlayerActionServiceTest {
+class konkurrenzAusbremsenTest {
 
     private lateinit var rootService: RootService
     private lateinit var game: FacultyGame
