@@ -15,6 +15,8 @@ import tools.aqua.bgw.core.Alignment
 import tools.aqua.bgw.core.BoardGameScene
 import tools.aqua.bgw.util.Font
 import tools.aqua.bgw.visual.ColorVisual
+import tools.aqua.bgw.components.layoutviews.Pane
+import tools.aqua.bgw.components.ComponentView
 
 /**
  * The game scene: central literature, the player areas and the hand cards.
@@ -286,6 +288,19 @@ class HelloScene(
                 loader =cardImageLoader
             )
 
+            // Detects when the player selects an opponent's research stack
+            // and shows the confirmation dialog for Konkurrenz ausbremsen.
+            // Opens the confirmation only for a non-empty opponent research stack.
+            playerAreaView.onResearchAreaSelected = { opponent, area ->
+                if (konkurrenzSelectionActive) {
+                    if (opponent.researchActivity.getValue(area).isEmpty()) {
+                        actionPanel.meldeFehler("Dieser Forschungsstapel ist leer.")
+                    } else {
+                        showKonkurrenzConfirmation(opponent, area)
+                    }
+                }
+            }
+
             playerAreaViews.add(playerAreaView)
             playerAreaView.addTo(this)
         }
@@ -328,6 +343,11 @@ class HelloScene(
         setActivePlayer(game.facultyAtTurn)
     }
 
+    /** Updates all research stacks after Konkurrenz ausbremsen. */
+    override fun refreshAfterKonkurrenzAusbremsen() {
+        playerAreaViews.forEach { it.refresh() }
+    }
+
     /**
      * From the class diagram: only changes the highlight of player 1 (no moving).
      * For the real turn change use [setActivePlayer].
@@ -338,6 +358,86 @@ class HelloScene(
         }
 
     }
+
+    /** Confirmation dialog for Konkurrenz ausbremsen. */
+    private val konkurrenzDialog = Pane<ComponentView>(
+        posX = 720,
+        posY = 220,
+        width = 480,
+        height = 170
+    ).apply {
+        visual = ColorVisual(235, 245, 225)
+        isVisible = false
+    }
+
+    private val konkurrenzMessage = Label(
+        posX = 20,
+        posY = 15,
+        width = 440,
+        height = 75,
+        text = "",
+        alignment = Alignment.CENTER,
+        font = Font(18)
+    )
+
+    private val abbrechenButton = Button(
+        posX = 30,
+        posY = 105,
+        width = 190,
+        height = 45,
+        text = "Abbrechen"
+    )
+
+    private val bestaetigenButton = Button(
+        posX = 260,
+        posY = 105,
+        width = 190,
+        height = 45,
+        text = "Bestätigen"
+    )
+
+    /** Shows a confirmation dialog before discarding an opponent's research card. */
+    /** Shows a confirmation dialog before discarding an opponent's research card. */
+    private fun showKonkurrenzConfirmation(
+        opponent: Faculty,
+        area: ResearchArea
+    ) {
+        konkurrenzMessage.text =
+            "Konkurrenz ausbremsen?\n" +
+                    "${opponent.name} - $area\n" +
+                    "Kosten: 2 AP"
+
+        // Show the dialog and temporarily disable the action menu.
+        konkurrenzDialog.isVisible = true
+        actionPanel.pane.isVisible = false
+        aktionenButton.isDisabled = true
+
+        // Cancel without executing the action.
+        abbrechenButton.onMouseClicked = {
+            konkurrenzDialog.isVisible = false
+            aktionenButton.isDisabled = false
+            cancelKonkurrenzSelection()
+        }
+
+        // Confirm and execute the action through the service.
+        bestaetigenButton.onMouseClicked = {
+            konkurrenzDialog.isVisible = false
+            aktionenButton.isDisabled = false
+
+            try {
+                rootService.playerActionService.konkurrenzAusbremsen(opponent, area)
+            } catch (e: IllegalArgumentException) {
+                actionPanel.meldeFehler(e.message ?: "Aktion nicht möglich")
+            }
+            cancelKonkurrenzSelection()
+        }
+    }
+
+
+
+
+
+
     /**
      * Starts the target selection for Konkurrenz ausbremsen.
      */
@@ -369,6 +469,14 @@ class HelloScene(
         //Aktionsmenü und Knopf auf dem Spielfeld anzeigen
         addComponents(actionPanel.pane)
         addComponents(aktionenButton)
+
+        konkurrenzDialog.addAll(
+            konkurrenzMessage,
+            abbrechenButton,
+            bestaetigenButton
+        )
+
+        addComponents(konkurrenzDialog)
 
         actionPanel.onKonkurrenzAusbremsenRequested = {
             startKonkurrenzSelection()
