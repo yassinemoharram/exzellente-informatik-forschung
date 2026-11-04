@@ -27,6 +27,12 @@ interface Refreshable {
     fun refreshAfterKonkurrenzAusbremsen() {}
 
 
+    /**
+     * gibt eine Fehlermeldung an die GUI weiter
+     *GUI zeigt dem Spieler, warum eine Aktion nicht möglich ist
+     */
+    fun meldeFehler(message: String) {}
+
 
 
 }

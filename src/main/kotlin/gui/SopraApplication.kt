@@ -1,29 +1,36 @@
 package gui
-
-import tools.aqua.bgw.core.BoardGameApplication
+import service.BrettVorbereitung
 import service.RootService
+import tools.aqua.bgw.core.BoardGameApplication
 
 /**
- * Represents the main application for the SoPra board game.
- * The application initializes the [RootService] and displays the scenes.
+ * Entry point of the GUI. Owns the RootService and the two existing scenes
+ * (future: ResultScene, see class diagram).
  */
 class SopraApplication : BoardGameApplication("SoPra Game") {
 
-    /**
-     * The root service instance. This is used to call service methods and access the entity layer.
-     */
-    val rootService: RootService = RootService()
+    val rootService = RootService()
+    private val helloScene = HelloScene(rootService)
 
-    /**
-     * The main game scene displayed in the application.
-     */
-    private val helloScene = HelloScene()
+    private val mainMenuScene = MainMenuScene(rootService) { names ->
+        val preparation = BrettVorbereitung()
+        preparation.prepareBoard(names)
 
-    /**
-     * Initializes the application by displaying the [HelloScene].
-     */
-    init {
-        this.showGameScene(helloScene)
+        rootService.currentGame = preparation.facultyGame
+
+        helloScene.setPlayerNames(names)
+        helloScene.refreshLiteratureCards()
+        showGameScene(helloScene)
+        hideMenuScene()
     }
 
+    init {
+        // The EXIT button of the menu was never wired before.
+        mainMenuScene.exitButton.onMouseClicked = { exit() }
+
+        // Once the services notify the GUI (Refreshable in the diagram):
+        rootService.addRefreshables(helloScene, mainMenuScene)
+
+        showMenuScene(mainMenuScene)
+    }
 }
