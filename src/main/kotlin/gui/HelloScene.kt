@@ -85,6 +85,8 @@ class HelloScene(
 
     /** The card pictures of the ACTIVE player's hand. */
     private val handCardViews = mutableListOf<CardView>()
+    //Die 2 gezogenen Karten für Strategie anpassen
+    private val strategieKartenViews = mutableListOf<CardView>()
 
     /** The currently selected (lifted) hand card. null = none. */
     private var selectedHandCard: CardView? = null
@@ -115,7 +117,11 @@ class HelloScene(
     )
 
     /** Für die Menü mit den 6 Aktionen */
-    private val actionPanel = ActionPanel(rootService)
+    private val actionPanel = ActionPanel(
+        rootService,
+        { selectedCard },
+        { karten -> zeigeStrategieKarten(karten) }
+    )
 
     /** Knopf links neben dem aktuellen Spieler (für die Menü mit den 6 Aktionen ) */
     private val aktionenButton = Button(
@@ -189,6 +195,75 @@ class HelloScene(
     // ------------------------------------------------------------------
     /** Hand cards (bottom of the screen) = hand of the ACTIVE player */
     // ------------------------------------------------------------------
+
+
+    /**
+     * Zeigt die 2 gezogenen Karten für "Strategie anpassen"
+     */
+    private fun zeigeStrategieKarten(karten: List<ResearchCard>) {
+        //alte Kartenbilder entfernen
+        removeComponents(strategieKartenViews)
+        strategieKartenViews.clear()
+
+        if (karten.size != 2) return
+
+        //erste gezogene Karte anzeigen
+        val karte1 = CardView(
+            posX = 780,
+            posY = 600,
+            width = 150,
+            height = 210,
+            front = cardImageLoader.frontImageFor(
+                karten[0].suit,
+                karten[0].value
+            )
+        )
+
+        //Zweite gezogene Karte anzeigen
+        val karte2 = CardView(
+            posX = 980,
+            posY = 600,
+            width = 150,
+            height = 210,
+            front = cardImageLoader.frontImageFor(
+                karten[1].suit,
+                karten[1].value
+            )
+        )
+
+
+        //Erste Karte anklicken und abwerfen (Karte 2 wird behalten)
+        karte1.onMouseClicked = {
+            val erfolgreich =
+                rootService.playerActionService.beendeStrategieAnpassen(karten[0])
+
+            if (erfolgreich) {
+                removeComponents(strategieKartenViews)
+                strategieKartenViews.clear()
+                actionPanel.zeigeHinweis(
+                    "Strategie angepasst! Eine Karte abgeworfen, eine behalten. (-1 AP)"
+                )
+            }
+        }
+
+        //Zweite Karte anklicken und abwerfen (Karte 1 wird behalten)
+        karte2.onMouseClicked = {
+            val erfolgreich =
+                rootService.playerActionService.beendeStrategieAnpassen(karten[1])
+
+            if (erfolgreich) {
+                removeComponents(strategieKartenViews)
+                strategieKartenViews.clear()
+            }
+        }
+
+        strategieKartenViews.add(karte1)
+        strategieKartenViews.add(karte2)
+
+        addComponents(karte1, karte2)
+
+    }
+
 
     /** Redraws the hand of the active player. Clicking a card lifts it; clicking again puts it back. */
     override fun refreshHandCardViews() {

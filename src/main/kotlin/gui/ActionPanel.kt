@@ -8,13 +8,16 @@ import tools.aqua.bgw.components.uicomponents.Label
 import tools.aqua.bgw.components.uicomponents.UIComponent
 import tools.aqua.bgw.util.Font
 import tools.aqua.bgw.visual.ColorVisual
+import entity.ResearchCard
 
 /**
  * Zeigt das grüne Aktionsmenü links neben dem Spieler an
  *hier kann der Spieler auswählen, was er in seinem Zug machen möchte
  */
 class ActionPanel(
-    private val rootService: RootService
+    private val rootService: RootService,
+    private val getSelectedCard: () -> ResearchCard?,
+    private val zeigeStrategieKarten: (List<ResearchCard>) -> Unit
 ) : Refreshable {
 
     //Panel für das Menü
@@ -53,15 +56,22 @@ class ActionPanel(
         isDisabled = true
     }
 
+
+    //3) Strategie anpassen (1 AP)
     private val button3 = Button(
         posX = 10,
         posY = 90,
         width = 175,
         height = 65,
-        text = "Noch frei"
+        text = "Strategie anpassen (1 AP)",
+        font = Font(14),
+        isWrapText = true
     ).apply {
-        isDisabled = true
+        onMouseClicked = {
+            strategieAnpassen()
+        }
     }
+
 
     private val button4 = Button(
         posX = 195,
@@ -132,6 +142,41 @@ class ActionPanel(
 
         //die eigentliche Aktion macht der Service
         rootService.playerActionService.neueIdeenGewinnen()
+    }
+
+
+    /**
+     * Startet Strategie anpassen mit der ausgewählten Handkarte
+     */
+    fun strategieAnpassen(): List<ResearchCard>? {
+        //alte Fehlermeldung entfernen
+        fehlerLabel.text = ""
+
+        //ausgewählte Handkarte aus HelloScene holen
+        val handkarte = getSelectedCard()
+
+        //prüfen, ob der Spieler eine Karte ausgewählt hat
+        if (handkarte == null) {
+            fehlerLabel.text = "Bitte wähle eine Handkarte aus und drücke dann auf Strategie anpassen."
+            return null
+        }
+
+        //handkarte abwerfen und 2 neue Karten ziehen
+        val karten = rootService.playerActionService.starteStrategieAnpassen(handkarte)
+
+        if (karten != null) {
+            zeigeStrategieKarten(karten)
+            fehlerLabel.text = "Wähle jetzt eine der beiden Karten zum *ABWERFEN* aus."
+        }
+
+        return karten
+    }
+
+    /**
+     * Zeigt dem Spieler einen Hinweis im ActionPanel.
+     */
+    fun zeigeHinweis(message: String) {
+        fehlerLabel.text = message
     }
 
     /**
