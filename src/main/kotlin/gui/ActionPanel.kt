@@ -26,7 +26,7 @@ class ActionPanel(
         posY = 690,
         width = 390,
         height = 330,
-        visual = ColorVisual(80, 130, 70)
+        visual = ColorVisual(255, 255, 255,50)
     )
 
     //Erste Aktion: 1) Neue Ideen gewinnen 1AP
@@ -45,15 +45,19 @@ class ActionPanel(
         }
     }
 
-    //die anderen 5 Plätze sidn für die anderen 5 Aktion(bleiben erstmal frei)
-    private val button2 = Button(
+
+    private val konkurrenzButton = Button(
         posX = 195,
         posY = 10,
         width = 175,
         height = 65,
-        text = "Noch frei"
+        text = "Konkurrenz ausbremsen (2 AP)",
+        font = Font(14),
+        isWrapText = true
     ).apply {
-        isDisabled = true
+        onMouseClicked = {
+            konkurrenzAusbremsen()
+        }
     }
 
 
@@ -114,11 +118,18 @@ class ActionPanel(
         isWrapText = true
     )
 
+    /**
+     * Notifies HelloScene when the player requests
+     * the Konkurrenz ausbremsen action.
+     */
+    var onKonkurrenzAusbremsenRequested: (() -> Unit)? = null
+
+
     init {
         // 6 Knöpfe + FehlerText auf unsere grüne Hauptfläche
         pane.addAll(
             neueIdeenButton,
-            button2,
+            konkurrenzButton,
             button3,
             button4,
             button5,
@@ -143,6 +154,16 @@ class ActionPanel(
         //die eigentliche Aktion macht der Service
         rootService.playerActionService.neueIdeenGewinnen()
     }
+    /**
+     * Starts the Konkurrenz ausbremsen action.
+     * The player must select an opponent and a research area.
+     */
+    private fun konkurrenzAusbremsen() {
+        fehlerLabel.text = ""
+        onKonkurrenzAusbremsenRequested?.invoke()
+
+    }
+
 
 
     /**

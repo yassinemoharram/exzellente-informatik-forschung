@@ -15,6 +15,10 @@ import tools.aqua.bgw.core.Alignment
 import tools.aqua.bgw.core.BoardGameScene
 import tools.aqua.bgw.util.Font
 import tools.aqua.bgw.visual.ColorVisual
+import tools.aqua.bgw.visual.ImageVisual
+import tools.aqua.bgw.core.Color
+import tools.aqua.bgw.components.layoutviews.Pane
+import tools.aqua.bgw.components.ComponentView
 
 /**
  * The game scene: central literature, the player areas and the hand cards.
@@ -78,7 +82,7 @@ class HelloScene(
         posY =LABEL_POS_Y,
         text ="Central Literature",
         alignment = Alignment.CENTER,
-        font = Font(size =LABEL_FONT_SIZE)
+        font = Font(size =LABEL_FONT_SIZE,Color(0xE6C779))
     )
 
     private val literatureCardview =mutableListOf<CardView>()
@@ -123,6 +127,10 @@ class HelloScene(
         { karten -> zeigeStrategieKarten(karten) }
     )
 
+    // True while the player is selecting a target for Konkurrenz ausbremsen.
+    private var konkurrenzSelectionActive = false
+
+
     /** Knopf links neben dem aktuellen Spieler (für die Menü mit den 6 Aktionen ) */
     private val aktionenButton = Button(
         posX = 25,
@@ -137,26 +145,59 @@ class HelloScene(
             actionPanel.pane.isVisible = !actionPanel.pane.isVisible
         }
     }
+    // Displays the remaining action points of the current player
+    private val actionPointsLabel = Label(
+        posX = 1620,
+        posY = 830,
+        width = 280,
+        height = 55,
+        text = "Aktionspunkte: 2/2",
+        font = Font(size = 24),
+        alignment = Alignment.CENTER
+    )
 
-    /** TEST button: every click makes the next player active. Delete when the real turn logic exists */
-    private val nextPlayerButton = Button(
-        posX =1650,
-        posY =900,
-        width =220,
-        height =60,
-        text ="Next player (test)"
+    // Button to end the current player's turn
+    private val endTurnButton = Button(
+        posX = 1650,
+        posY = 900,
+        width = 220,
+        height = 60,
+        text = "Zug beenden",
+        font = Font(size = 22)
     ).apply {
         onMouseClicked = {
-            if (playerAreaViews.isNotEmpty()) {
-                setActivePlayer((activeIndex + 1) % playerAreaViews.size)
-            }
+            endTurn()
         }
+    }
+
+    /**
+     * Ends the current player's turn through GameService.
+     * Displays an error if the player still has action points.
+     */
+    private fun endTurn() {
+        try {
+            rootService.gameService.endTurn()
+        } catch (e: IllegalArgumentException) {
+            actionPanel.meldeFehler(
+                e.message ?: "Zug kann nicht beendet werden."
+            )
+        }
+    }
+
+    /**
+     * Updates the displayed action points of the current player.
+     */
+    private fun updateActionPoints() {
+        val remainingAP = rootService.gameService.getRemainingActionPoints()
+        actionPointsLabel.text = "Aktionspunkte: $remainingAP/2"
     }
 
 
 
 
-/** Central literature (the row of cards in the middle) */
+
+
+        /** Central literature (the row of cards in the middle) */
 
 
     /** Redraws the middle row: old pictures out, new pictures in. */
@@ -357,6 +398,19 @@ class HelloScene(
                 loader =cardImageLoader
             )
 
+            // Detects when the player selects an opponent's research stack
+            // and shows the confirmation dialog for Konkurrenz ausbremsen.
+            // Opens the confirmation only for a non-empty opponent research stack.
+            playerAreaView.onResearchAreaSelected = { opponent, area ->
+                if (konkurrenzSelectionActive) {
+                    if (opponent.researchActivity.getValue(area).isEmpty()) {
+                        actionPanel.meldeFehler("Dieser Forschungsstapel ist leer.")
+                    } else {
+                        showKonkurrenzConfirmation(opponent, area)
+                    }
+                }
+            }
+
             playerAreaViews.add(playerAreaView)
             playerAreaView.addTo(this)
         }
@@ -376,7 +430,7 @@ class HelloScene(
     fun setActivePlayer(index: Int) {
         val playerCount = playerAreaViews.size
         if (playerCount == 0 || index !in 0 until playerCount) return
-
+        cancelKonkurrenzSelection()
         activeIndex = index
 
         playerAreaViews.forEachIndexed { i, view ->
@@ -397,6 +451,20 @@ class HelloScene(
     override fun refreshAfterTurnChanged() {
         val game = rootService.currentGame ?: return
         setActivePlayer(game.facultyAtTurn)
+        updateActionPoints()
+    }
+
+
+    /**
+     * Updates the AP display after an action.
+     */
+    override fun refreshAfterActionPointsChanged() {
+        updateActionPoints()
+    }
+
+    /** Updates all research stacks after Konkurrenz ausbremsen. */
+    override fun refreshAfterKonkurrenzAusbremsen() {
+        playerAreaViews.forEach { it.refresh() }
     }
 
     /**
@@ -409,14 +477,127 @@ class HelloScene(
         }
 
     }
+
+    /** Confirmation dialog for Konkurrenz ausbremsen. */
+    private val konkurrenzDialog = Pane<ComponentView>(
+        posX = 720,
+        posY = 220,
+        width = 480,
+        height = 170
+    ).apply {
+        visual = ColorVisual(235, 245, 225)
+        isVisible = false
+    }
+
+    private val konkurrenzMessage = Label(
+        posX = 20,
+        posY = 15,
+        width = 440,
+        height = 75,
+        text = "",
+        alignment = Alignment.CENTER,
+        font = Font(18)
+    )
+
+    private val abbrechenButton = Button(
+        posX = 30,
+        posY = 105,
+        width = 190,
+        height = 45,
+        text = "Abbrechen"
+    )
+
+    private val bestaetigenButton = Button(
+        posX = 260,
+        posY = 105,
+        width = 190,
+        height = 45,
+        text = "Bestätigen"
+    )
+
+    /** Shows a confirmation dialog before discarding an opponent's research card. */
+    /** Shows a confirmation dialog before discarding an opponent's research card. */
+    private fun showKonkurrenzConfirmation(
+        opponent: Faculty,
+        area: ResearchArea
+    ) {
+        konkurrenzMessage.text =
+            "Konkurrenz ausbremsen?\n" +
+                    "${opponent.name} - $area\n" +
+                    "Kosten: 2 AP"
+
+        // Show the dialog and temporarily disable the action menu.
+        konkurrenzDialog.isVisible = true
+        actionPanel.pane.isVisible = false
+        aktionenButton.isDisabled = true
+
+        // Cancel without executing the action.
+        abbrechenButton.onMouseClicked = {
+            konkurrenzDialog.isVisible = false
+            aktionenButton.isDisabled = false
+            cancelKonkurrenzSelection()
+        }
+
+        // Confirm and execute the action through the service.
+        bestaetigenButton.onMouseClicked = {
+            konkurrenzDialog.isVisible = false
+            aktionenButton.isDisabled = false
+
+            try {
+                rootService.playerActionService.konkurrenzAusbremsen(opponent, area)
+            } catch (e: IllegalArgumentException) {
+                actionPanel.pane.isVisible = true
+                actionPanel.meldeFehler(e.message ?: "Aktion nicht möglich")
+            }
+            cancelKonkurrenzSelection()
+        }
+    }
+
+
+
+
+
+
+    /**
+     * Starts the opponent selection mode for Konkurrenz ausbremsen.
+     * Checks if the current player has enough action points (2 AP).
+     * If not, displays an error message and prevents the selection.
+     */
+    private fun startKonkurrenzSelection() {
+        if (rootService.gameService.getRemainingActionPoints() < 2) {
+            konkurrenzSelectionActive = false
+            actionPanel.meldeFehler("Nicht genügend Aktionspunkte (2 AP benötigt).")
+            return
+        }
+
+        konkurrenzSelectionActive = true
+    }
+
+    /**
+     * Cancels the current Konkurrenz ausbremsen selection.
+     */
+    /**
+     * Cancels the opponent selection and restores the action controls.
+     */
+    private fun cancelKonkurrenzSelection() {
+        konkurrenzSelectionActive = false
+        konkurrenzDialog.isVisible = false
+        aktionenButton.isDisabled = false
+    }
+
     /** Start of the scene */
 
     init {
-        /** Green table. */
-        background = ColorVisual(108, 168, 59)
+
+        background = ImageVisual("poker_table_background.jpg")
 
         addComponents(centralLiteratureLabel)
-        addComponents(nextPlayerButton)
+
+        // Display the current player's action points
+        addComponents(actionPointsLabel)
+
+        // Display the end turn button
+        addComponents(endTurnButton)
 
         // The middle row with test cards (not part of US-7)
         refreshLiteratureCards()
@@ -427,6 +608,19 @@ class HelloScene(
         addComponents(actionPanel.pane)
         addComponents(aktionenButton)
 
-        // No test hand here anymore: hands are created in setPlayerNames.
+        konkurrenzDialog.addAll(
+            konkurrenzMessage,
+            abbrechenButton,
+            bestaetigenButton
+        )
+
+        addComponents(konkurrenzDialog)
+
+        actionPanel.onKonkurrenzAusbremsenRequested = {
+            startKonkurrenzSelection()
+        }
+
+
+
     }
 }

@@ -2,7 +2,8 @@
 package service
 
 import entity.ResearchCard
-
+import entity.Faculty
+import entity.ResearchArea
 /**
  * Verwaltet die Aktionen der Spieler.
  */
@@ -74,6 +75,69 @@ class PlayerActionService(
 
         faculty.handCards.remove(card)
         game.discardStack.push(card)
+    }
+    /**
+     * Removes the top research card from an opponent's research stack.
+     * The removed card is placed on the discard stack.
+     * This action costs 2 action points.
+     */
+    fun konkurrenzAusbremsen(
+        opponent: Faculty,
+        researchArea: ResearchArea
+    ) {
+        // Get the current game
+        val game = rootService.currentGame
+            ?: error("No active game")
+
+        // Get the current player
+        val currentFaculty =
+            rootService.gameService.getCurrentFaculty()
+
+        // Check that the target is an opponent
+        require(opponent !== currentFaculty) {
+            "You cannot target yourself"
+        }
+
+        // Check that the opponent belongs to the game
+        require(opponent in game.faculties) {
+            "Opponent is not part of the game"
+        }
+
+        // Check that the player has enough action points
+        require(rootService.gameService.canPerformAction(2)) {
+            "Not enough action points"
+        }
+
+        // Get the opponent's research stack
+        val researchStack = opponent.researchActivity[researchArea]
+            ?: error("Invalid research area")
+
+        // Check that the stack is not empty
+        require(researchStack.isNotEmpty()) {
+            "Opponent's research stack is empty"
+        }
+
+        // Remove the top card
+        val removedCard = researchStack.pop()
+
+        // Move the card to the discard stack
+        game.discardStack.push(removedCard)
+
+        // Spend 2 action points
+        rootService.gameService.spendActionPoints(2)
+
+        // Record the successful action in the game log
+        rootService.actionLogService.addEntry(
+            "${currentFaculty.name} hat Konkurrenz ausgebremst: " +
+                    "${opponent.name} ($researchArea)."
+        )
+
+
+
+        // Notify the GUI
+        onAllRefreshables {
+            refreshAfterKonkurrenzAusbremsen()
+        }
     }
 
     /**
