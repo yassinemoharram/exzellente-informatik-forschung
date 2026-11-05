@@ -108,6 +108,12 @@ class PlayerActionService(
         // Spend 2 action points
         rootService.gameService.spendActionPoints(2)
 
+        // Record the successful action in the game log
+        rootService.actionLogService.addEntry(
+            "${currentFaculty.name} hat Konkurrenz ausgebremst: " +
+                    "${opponent.name} ($researchArea)."
+        )
+
 
 
         // Notify the GUI

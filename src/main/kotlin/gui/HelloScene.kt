@@ -457,8 +457,13 @@ class HelloScene(
     /**
      * Cancels the current Konkurrenz ausbremsen selection.
      */
+    /**
+     * Cancels the opponent selection and restores the action controls.
+     */
     private fun cancelKonkurrenzSelection() {
         konkurrenzSelectionActive = false
+        konkurrenzDialog.isVisible = false
+        aktionenButton.isDisabled = false
     }
 
     /** Start of the scene */
