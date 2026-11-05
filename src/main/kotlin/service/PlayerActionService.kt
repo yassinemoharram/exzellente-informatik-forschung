@@ -129,6 +129,11 @@ class PlayerActionService(
         gameService.drawCard()
         gameService.spendActionPoints(1)
 
+        //im Textprotokoll speichern
+        rootService.actionLogService.addEntry(
+            faculty.name + " hat eine neue Idee gewonnen (1 AP)."
+        )
+
         //sagt der Anzeige Bescheid, dass die Karten auf der Hand neu gezeichnet werden sollen
         onAllRefreshables {
             refreshHandCardViews()

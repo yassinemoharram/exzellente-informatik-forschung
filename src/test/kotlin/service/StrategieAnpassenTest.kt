@@ -92,6 +92,12 @@ class StrategieAnpassenTest {
 
         //die Aktion kostet genau 1 AP
         assertEquals(1, faculty.actionPoints)
+
+        //Prüfen, ob die Aktion im Textprotokoll steht
+        assertEquals(
+            listOf("Spieler 1 hat Strategie anpassen ausgeführt (1 AP)."),
+            rootService.actionLogService.getEntries()
+        )
     }
 
 
@@ -134,6 +140,9 @@ class StrategieAnpassenTest {
         assertEquals(karte2, game.drawStack.peek())
         assertTrue(game.discardStack.isEmpty())
         assertEquals(0, faculty.actionPoints)
+
+        //ohne AP darf kein Protokolleintrag entstehen
+        assertTrue(rootService.actionLogService.getEntries().isEmpty())
     }
 
 }
