@@ -108,4 +108,106 @@ class AdvanceResearchTest {
             rootService.playerActionService.advanceResearch(card)
         }
     }
+
+
+    @Test
+    fun testCentralLiteratureGetsNewCard() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        val faculty = Faculty("Spieler 1")
+        faculty.resetActionPoints()
+
+        val handCard = ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
+        val newCard = ResearchCard(ResearchArea.SE, ResearchTopic.TWO)
+
+        faculty.handCards.add(handCard)
+        game.faculties.add(faculty)
+        game.drawStack.push(newCard)
+        rootService.currentGame = game
+
+        rootService.playerActionService.advanceResearch(handCard)
+
+        assertTrue(game.drawStack.isEmpty())
+        assertEquals(1, game.centralLiterature.size)
+        assertSame(newCard, game.centralLiterature[0])
+    }
+
+    @Test
+    fun testCentralLiteratureMaximumSixCards() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        val faculty = Faculty("Spieler 1")
+        faculty.resetActionPoints()
+
+        val handCard = ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
+        faculty.handCards.add(handCard)
+        game.faculties.add(faculty)
+
+        val oldCards = (1..6).map {
+            ResearchCard(ResearchArea.AI, ResearchTopic.TWO)
+        }
+        game.centralLiterature.addAll(oldCards)
+
+        val newCard = ResearchCard(ResearchArea.SE, ResearchTopic.THREE)
+        game.drawStack.push(newCard)
+        rootService.currentGame = game
+
+        rootService.playerActionService.advanceResearch(handCard)
+
+        assertEquals(6, game.centralLiterature.size)
+        assertFalse(game.centralLiterature.contains(oldCards[0]))
+        assertSame(oldCards[1], game.centralLiterature[0])
+        assertSame(newCard, game.centralLiterature.last())
+    }
+
+    @Test
+    fun testActionIsLogged() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        val faculty = Faculty("Spieler 1")
+        faculty.resetActionPoints()
+
+        val card = ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
+        faculty.handCards.add(card)
+        game.faculties.add(faculty)
+        rootService.currentGame = game
+
+        rootService.playerActionService.advanceResearch(card)
+
+        val entries = rootService.actionLogService.getEntries()
+
+        assertEquals(1, entries.size)
+        assertTrue(entries[0].contains("Spieler 1"))
+        assertTrue(entries[0].contains("Forschung vorangetrieben"))
+    }
+
+
+    @Test
+    fun testLastDrawCardStartsEndgame() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        val faculty1 = Faculty("Spieler 1")
+        val faculty2 = Faculty("Spieler 2")
+
+        faculty1.resetActionPoints()
+        faculty1.handCards.add(
+            ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
+        )
+
+        game.faculties.addAll(listOf(faculty1, faculty2))
+
+        val lastCard = ResearchCard(ResearchArea.SE, ResearchTopic.TWO)
+        game.drawStack.push(lastCard)
+        rootService.currentGame = game
+
+        rootService.playerActionService.advanceResearch(
+            faculty1.handCards.first()
+        )
+
+        assertTrue(game.drawStack.isEmpty())
+        assertSame(lastCard, game.centralLiterature.last())
+        assertEquals(2, game.endgameTurnsLeft)
+    }
+
+
 }
