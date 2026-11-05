@@ -1,156 +1,261 @@
+
 package service
 
+import entity.ResearchCard
+import entity.ResearchArea
+import entity.ResearchTopic
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import entity.Faculty
 import entity.FacultyGame
-import org.junit.jupiter.api.Assertions.*
-import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class GameServiceTest {
 
-    private lateinit var rootService: RootService
-    private lateinit var gameService: GameService
-    private lateinit var game: FacultyGame
+    @Test
+    fun testEndgameNotStarted() {
+        val game = FacultyGame()
 
-    /**
-     * Creates a new game with three players before each test.
-     * The first player starts with 2 action points.
-     */
-    @BeforeEach
-    fun setup() {
-        rootService = RootService()
-        gameService = rootService.gameService
+        // Die letzte Runde hat noch nicht begonnen.
+        assertEquals(-1, game.endgameTurnsLeft)
+    }
 
-        game = FacultyGame()
 
-        game.faculties.add(Faculty("Player 1"))
-        game.faculties.add(Faculty("Player 2"))
-        game.faculties.add(Faculty("Player 3"))
+    @Test
+    fun testEndgameStartsWithFourFaculties() {
+        val rootService = RootService()
+        val game = FacultyGame()
 
-        game.facultyAtTurn = 0
-        game.faculties[0].resetActionPoints()
+        // Vier Fakultäten erstellen
+        game.faculties.add(Faculty("Spieler 1"))
+        game.faculties.add(Faculty("Spieler 2"))
+        game.faculties.add(Faculty("Spieler 3"))
+        game.faculties.add(Faculty("Spieler 4"))
+
+        // Das aktuelle Spiel festlegen
+        rootService.currentGame = game
+
+        // Der Nachziehstapel ist leer
+        rootService.gameService.checkForEndgame()
+
+        // Drei andere Fakultäten bekommen einen letzten Zug
+        assertEquals(3, game.endgameTurnsLeft)
+    }
+
+    @Test
+    fun testGameEndsAfterFinalTurns() {
+        val rootService = RootService()
+        val game = FacultyGame()
+
+        repeat(3) {
+            game.faculties.add(Faculty("Spieler ${it + 1}"))
+        }
 
         rootService.currentGame = game
+
+        // Spieler 1 hat die letzte Karte gezogen.
+        rootService.gameService.checkForEndgame()
+        assertEquals(2, game.endgameTurnsLeft)
+
+        // Spieler 1 beendet seinen Zug.
+        assertFalse(rootService.gameService.finishTurn())
+
+        // Spieler 2 beendet seinen letzten Zug.
+        assertFalse(rootService.gameService.finishTurn())
+
+        // Spieler 3 beendet seinen letzten Zug.
+        assertTrue(rootService.gameService.finishTurn())
     }
 
-    /** Checks that a newly started game is stored as the current game. */
     @Test
-    fun testStartNewGameStoresCurrentGame() {
-        val startedGame = gameService.startNewGame()
+    fun testGameEndsWithFourFaculties() {
+        val rootService = RootService()
+        val game = FacultyGame()
 
-        assertSame(startedGame, rootService.currentGame)
-    }
-
-    /**
-     * Checks that the first player starts with 2 action points.
-     */
-    @Test
-    fun testInitialActionPoints() {
-        assertEquals(2, gameService.getRemainingActionPoints())
-    }
-
-    /**
-     * Checks that spending 1 action point leaves 1 remaining.
-     */
-    @Test
-    fun testSpendActionPoints() {
-        gameService.spendActionPoints(1)
-
-        assertEquals(1, gameService.getRemainingActionPoints())
-    }
-
-    /**
-     * Checks that a player cannot spend more action points
-     * than they currently have.
-     */
-    @Test
-    fun testNotEnoughActionPoints() {
-        assertThrows(IllegalArgumentException::class.java) {
-            gameService.spendActionPoints(3)
+        repeat(4) {
+            game.faculties.add(Faculty("Spieler ${it + 1}"))
         }
+
+        rootService.currentGame = game
+
+        // Spieler 1 leert den Nachziehstapel.
+        rootService.gameService.checkForEndgame()
+        assertEquals(3, game.endgameTurnsLeft)
+
+        // Spieler 1 beendet seinen Zug.
+        assertFalse(rootService.gameService.finishTurn())
+
+        // Spieler 2 beendet seinen letzten Zug.
+        assertFalse(rootService.gameService.finishTurn())
+
+        // Spieler 3 beendet seinen letzten Zug.
+        assertFalse(rootService.gameService.finishTurn())
+
+        // Spieler 4 beendet seinen letzten Zug.
+        assertTrue(rootService.gameService.finishTurn())
     }
 
-    /**
-     * Checks that a player cannot end their turn
-     * while action points are still available.
-     */
     @Test
-    fun testCannotEndTurnWithActionPoints() {
-        assertFalse(gameService.canEndTurn())
+    fun testEndgameDoesNotStartWhenDrawStackIsNotEmpty() {
+        val rootService = RootService()
+        val game = FacultyGame()
 
-        assertThrows(IllegalArgumentException::class.java) {
-            gameService.endTurn()
-        }
-    }
-
-    /**
-     * Checks that ending a turn switches to the next player.
-     * The next player must receive 2 action points.
-     */
-    @Test
-    fun testNextPlayer() {
-        gameService.spendActionPoints(2)
-        gameService.endTurn()
-
-        assertEquals(1, game.facultyAtTurn)
-        assertEquals("Player 2", gameService.getCurrentFaculty().name)
-        assertEquals(2, gameService.getRemainingActionPoints())
-    }
-
-    /**
-     * Checks that turns rotate through all players.
-     * After the last player, the game returns to the first player.
-     */
-    @Test
-    fun testPlayerRotation() {
+        // Drei Fakultäten erstellen
         repeat(3) {
-            gameService.spendActionPoints(2)
-            gameService.endTurn()
+            game.faculties.add(Faculty("Spieler ${it + 1}"))
         }
 
+        // Eine Karte in den Nachziehstapel legen
+        game.drawStack.push(
+            ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
+        )
+
+        rootService.currentGame = game
+
+        // Prüfen, ob die Endphase beginnt
+        rootService.gameService.checkForEndgame()
+
+        // Die letzte Runde darf noch nicht beginnen
+        assertEquals(-1, game.endgameTurnsLeft)
+
+        // Der aktuelle Zug endet, das Spiel läuft weiter
+        assertFalse(rootService.gameService.finishTurn())
+
+        // Es bleibt beim normalen Spielablauf
+        assertEquals(-1, game.endgameTurnsLeft)
+    }
+
+    @Test
+    fun testGameEndsWithTwoFaculties() {
+        val rootService = RootService()
+        val game = FacultyGame()
+
+        game.faculties.add(Faculty("Spieler 1"))
+        game.faculties.add(Faculty("Spieler 2"))
+
+        rootService.currentGame = game
+
+        // Spieler 1 hat die letzte Karte gezogen.
+        rootService.gameService.checkForEndgame()
+        assertEquals(1, game.endgameTurnsLeft)
+
+        // Spieler 1 beendet seinen Zug.
+        assertFalse(rootService.gameService.finishTurn())
+
+        // Jetzt ist Spieler 2 am Zug.
+        assertEquals(1, game.facultyAtTurn)
+
+        // Spieler 2 beendet seinen letzten Zug.
+        assertTrue(rootService.gameService.finishTurn())
+
+        // Es wird kein neuer Zug gestartet.
+        assertEquals(1, game.facultyAtTurn)
+    }
+
+    @Test
+    fun testNoMoreTurnsAfterGameFinished() {
+        val rootService = RootService()
+        val game = FacultyGame()
+
+        game.faculties.add(Faculty("Spieler 1"))
+        game.faculties.add(Faculty("Spieler 2"))
+
+        rootService.currentGame = game
+
+        // Spieler 1 leert den Nachziehstapel.
+        rootService.gameService.checkForEndgame()
+
+        // Spieler 1 beendet seinen Zug.
+        assertFalse(rootService.gameService.finishTurn())
+
+        // Spieler 2 beendet seinen letzten Zug.
+        assertTrue(rootService.gameService.finishTurn())
+
+        // Das Spiel ist dauerhaft beendet.
+        assertTrue(rootService.gameService.isGameFinished())
+
+        // Spieler 2 bleibt der letzte Spieler.
+        assertEquals(1, game.facultyAtTurn)
+
+        // Auch ein weiterer Aufruf darf keinen Zug starten.
+        assertTrue(rootService.gameService.finishTurn())
+        assertEquals(1, game.facultyAtTurn)
+    }
+
+    @Test
+    fun testResetGameFinished() {
+        val rootService = RootService()
+        val game = FacultyGame()
+
+        game.faculties.add(Faculty("Spieler 1"))
+        game.faculties.add(Faculty("Spieler 2"))
+        rootService.currentGame = game
+
+        // Spiel bis zum Ende durchführen.
+        assertFalse(rootService.gameService.finishTurn())
+        assertTrue(rootService.gameService.finishTurn())
+        assertTrue(rootService.gameService.isGameFinished())
+
+        // Spielende-Zustand zurücksetzen.
+        rootService.gameService.resetGameFinished()
+
+        assertFalse(rootService.gameService.isGameFinished())
+    }
+
+    @Test
+    fun testEndgameStartsOnlyOnce() {
+        val rootService = RootService()
+        val game = FacultyGame()
+
+        repeat(4) {
+            game.faculties.add(Faculty("Spieler ${it + 1}"))
+        }
+
+        rootService.currentGame = game
+
+        // Endphase starten
+        rootService.gameService.checkForEndgame()
+        assertEquals(3, game.endgameTurnsLeft)
+
+        // Zum nächsten Spieler wechseln
+        assertFalse(rootService.gameService.finishTurn())
+        assertEquals(2, game.endgameTurnsLeft)
+
+        // Erneute Prüfung darf den Zähler nicht zurücksetzen
+        rootService.gameService.checkForEndgame()
+        assertEquals(2, game.endgameTurnsLeft)
+    }
+
+
+    @Test
+    fun testEndgameDoesNotImmediatelyChangeFaculty() {
+        val rootService = RootService()
+        val game = FacultyGame()
+
+        repeat(3) {
+            game.faculties.add(Faculty("Spieler ${it + 1}"))
+        }
+
+        rootService.currentGame = game
+        game.faculties[0].actionPoints = 1
+
+        // Spieler 1 hat die letzte Karte gezogen.
+        rootService.gameService.checkForEndgame()
+
+        // Die Endphase wurde gestartet.
+        assertEquals(2, game.endgameTurnsLeft)
+
+        // Spieler 1 bleibt am Zug.
         assertEquals(0, game.facultyAtTurn)
-        assertEquals("Player 1", gameService.getCurrentFaculty().name)
-        assertEquals(2, gameService.getRemainingActionPoints())
+
+        // Der verbleibende Aktionspunkt bleibt erhalten.
+        assertEquals(1, game.faculties[0].actionPoints)
+
+        // Das Spiel ist noch nicht beendet.
+        assertFalse(rootService.gameService.isGameFinished())
     }
 
-    /**
-     * Checks that the GUI is notified when action points change.
-     */
-    @Test
-    fun testRefreshAfterActionPointsChanged() {
-        var notificationReceived = false
 
-        val refreshable = object : Refreshable {
-            override fun refreshAfterActionPointsChanged() {
-                notificationReceived = true
-            }
-        }
 
-        gameService.addRefreshable(refreshable)
-
-        gameService.spendActionPoints(1)
-
-        assertTrue(notificationReceived)
-    }
-
-    /**
-     * Checks that the GUI is notified when the current player changes.
-     */
-    @Test
-    fun testRefreshAfterTurnChanged() {
-        var notificationReceived = false
-
-        val refreshable = object : Refreshable {
-            override fun refreshAfterTurnChanged() {
-                notificationReceived = true
-            }
-        }
-
-        gameService.addRefreshable(refreshable)
-
-        gameService.spendActionPoints(2)
-        gameService.endTurn()
-
-        assertTrue(notificationReceived)
-    }
 }

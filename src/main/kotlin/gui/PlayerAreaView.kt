@@ -154,6 +154,11 @@ class PlayerAreaView(
                 visual = SLOT_VISUAL
             )
         }
+    /**
+     * Notifies HelloScene when a research area is clicked.
+     * The scene decides whether an action should be executed.
+     */
+    var onResearchAreaSelected: ((Faculty, ResearchArea) -> Unit)? = null
 
     private val researchLabels: Map<ResearchArea, Label> =
         ResearchArea.entries.withIndex().associate { (index, area) ->
@@ -197,6 +202,13 @@ class PlayerAreaView(
         container.add(innerBackground)
         container.add(nameLabel)
         researchAreas.values.forEach { container.add(it) }
+        researchAreas.forEach { (area, stack) ->
+            stack.onMouseClicked = {
+                if (!isActive) {
+                    onResearchAreaSelected?.invoke(faculty, area)
+                }
+            }
+        }
         researchLabels.values.forEach { container.add(it) }
         container.add(publishArea)
         container.add(publishLabel)
