@@ -67,8 +67,8 @@ class DrawCardTest {
         assertTrue(game.drawStack.isEmpty())
         assertEquals(1, game.faculties[0].handCards.size)
         assertEquals(card, game.faculties[0].handCards[0])
-        // Die 2 steht für 2 Spiler (weil wir oben genau 2 Spieler (Fakultäten) erstellt haben)
-        assertEquals(2, game.endgameTurnsLeft)
+        //bei 2 Spielern hat nur der andere Spieler noch einen Zug
+        assertEquals(1, game.endgameTurnsLeft)
     }
 
 }
