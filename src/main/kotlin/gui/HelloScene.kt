@@ -139,25 +139,27 @@ class HelloScene(
     }
     // Displays the remaining action points of the current player
     private val actionPointsLabel = Label(
-        posX = 20,
-        posY = 20,
-        width = 180,
-        height = 40,
-        text = "Aktionspunkte: 2/2"
+        posX = 1620,
+        posY = 830,
+        width = 280,
+        height = 55,
+        text = "Aktionspunkte: 2/2",
+        font = Font(size = 24),
+        alignment = Alignment.CENTER
     )
 
     // Button to end the current player's turn
     private val endTurnButton = Button(
-        posX = 20,
-        posY = 70,
-        width = 180,
-        height = 50,
-        text = "Zug beenden"
+        posX = 1650,
+        posY = 900,
+        width = 220,
+        height = 60,
+        text = "Zug beenden",
+        font = Font(size = 22)
     ).apply {
         onMouseClicked = {
             endTurn()
         }
-
     }
 
     /**
