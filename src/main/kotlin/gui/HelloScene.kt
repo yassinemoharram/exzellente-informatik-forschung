@@ -137,26 +137,57 @@ class HelloScene(
             actionPanel.pane.isVisible = !actionPanel.pane.isVisible
         }
     }
+    // Displays the remaining action points of the current player
+    private val actionPointsLabel = Label(
+        posX = 20,
+        posY = 20,
+        width = 180,
+        height = 40,
+        text = "Aktionspunkte: 2/2"
+    )
 
-    /** TEST button: every click makes the next player active. Delete when the real turn logic exists */
-    private val nextPlayerButton = Button(
-        posX =1650,
-        posY =900,
-        width =220,
-        height =60,
-        text ="Next player (test)"
+    // Button to end the current player's turn
+    private val endTurnButton = Button(
+        posX = 20,
+        posY = 70,
+        width = 180,
+        height = 50,
+        text = "Zug beenden"
     ).apply {
         onMouseClicked = {
-            if (playerAreaViews.isNotEmpty()) {
-                setActivePlayer((activeIndex + 1) % playerAreaViews.size)
-            }
+            endTurn()
         }
+
+    }
+
+    /**
+     * Ends the current player's turn through GameService.
+     * Displays an error if the player still has action points.
+     */
+    private fun endTurn() {
+        try {
+            rootService.gameService.endTurn()
+        } catch (e: IllegalArgumentException) {
+            actionPanel.meldeFehler(
+                e.message ?: "Zug kann nicht beendet werden."
+            )
+        }
+    }
+
+    /**
+     * Updates the displayed action points of the current player.
+     */
+    private fun updateActionPoints() {
+        val remainingAP = rootService.gameService.getRemainingActionPoints()
+        actionPointsLabel.text = "Aktionspunkte: $remainingAP/2"
     }
 
 
 
 
-/** Central literature (the row of cards in the middle) */
+
+
+        /** Central literature (the row of cards in the middle) */
 
 
     /** Redraws the middle row: old pictures out, new pictures in. */
@@ -341,6 +372,15 @@ class HelloScene(
     override fun refreshAfterTurnChanged() {
         val game = rootService.currentGame ?: return
         setActivePlayer(game.facultyAtTurn)
+        updateActionPoints()
+    }
+
+
+    /**
+     * Updates the AP display after an action.
+     */
+    override fun refreshAfterActionPointsChanged() {
+        updateActionPoints()
     }
 
     /** Updates all research stacks after Konkurrenz ausbremsen. */
@@ -473,7 +513,12 @@ class HelloScene(
         background = ColorVisual(108, 168, 59)
 
         addComponents(centralLiteratureLabel)
-        addComponents(nextPlayerButton)
+
+        // Display the current player's action points
+        addComponents(actionPointsLabel)
+
+        // Display the end turn button
+        addComponents(endTurnButton)
 
         // The middle row with test cards (not part of US-7)
         refreshLiteratureCards()
