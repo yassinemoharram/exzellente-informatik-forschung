@@ -268,6 +268,13 @@ class PlayerActionService(
         //1 AP für die Aktion abziehen
         gameService.spendActionPoints(1)
 
+
+        //im Textprotokoll speichern
+        rootService.actionLogService.addEntry(
+            faculty.name +  " hat Strategie anpassen ausgeführt (1 AP)."
+        )
+
+
         //ende!! die 2 Karten müssen nicht mehr gespeichert werden
         strategieKarten = null
 
