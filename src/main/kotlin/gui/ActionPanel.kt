@@ -159,9 +159,11 @@ class ActionPanel(
 
 
     /**
-     *Zeigt eine Fehlermeldung im Panel an(aus dem Refreshable Interface)
+     * Zeigt eine Fehlermeldung an und öffnet das Aktionsmenü,
+     * damit der Spieler den Fehler sehen kann.
      */
     override fun meldeFehler(message: String) {
         fehlerLabel.text = message
+        pane.isVisible = true
     }
 }
