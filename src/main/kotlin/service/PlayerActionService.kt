@@ -362,8 +362,8 @@ class PlayerActionService(
 
     /**
      * US-5: Forschung vorantreiben.
-     * Legt eine Handkarte auf den passenden Forschungsstapel.
-     * Kostet 1 Aktionspunkt.
+     * Legt eine Handkarte auf den passenden Forschungsstapel,
+     * aktualisiert die zentrale Literatur und kostet 1 AP.
      */
     fun advanceResearch(card: ResearchCard) {
         val game = checkNotNull(rootService.currentGame) {
@@ -380,16 +380,43 @@ class PlayerActionService(
             "Die Karte befindet sich nicht auf der Hand."
         }
 
+        // Handkarte auf den passenden Forschungsstapel legen.
         faculty.handCards.remove(card)
         faculty.addResearch(card)
+
+        // Zentrale Literatur mit einer Karte vom Nachziehstapel ergänzen.
+        if (game.drawStack.isNotEmpty()) {
+            val newCard = game.drawStack.pop()
+
+            // Endphase starten, wenn die letzte Karte gezogen wurde.
+            if (game.drawStack.isEmpty() && game.endgameTurnsLeft == -1) {
+                game.endgameTurnsLeft = game.faculties.size
+            }
+
+            // Maximal 6 Karten: älteste Karte zuerst entfernen.
+            if (game.centralLiterature.size >= 6) {
+                game.centralLiterature.removeAt(0)
+            }
+
+            game.centralLiterature.add(newCard)
+        }
+
+        // Einen Aktionspunkt abziehen.
         faculty.actionPoints -= 1
 
+        // Aktion im Textprotokoll speichern.
+        rootService.actionLogService.addEntry(
+            "${faculty.name} hat Forschung vorangetrieben."
+        )
+
+        // GUI aktualisieren.
         onAllRefreshables {
             refreshHandCardViews()
             refreshLiteratureCards()
             refreshAfterActionPointsChanged()
         }
     }
+
 
 
 }
