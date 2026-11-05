@@ -23,7 +23,7 @@ class ActionPanel(
         posY = 690,
         width = 390,
         height = 330,
-        visual = ColorVisual(80, 130, 70)
+        visual = ColorVisual(255, 255, 255,50)
     )
 
     //Erste Aktion: 1) Neue Ideen gewinnen 1AP

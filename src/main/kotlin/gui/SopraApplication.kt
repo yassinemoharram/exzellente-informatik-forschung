@@ -28,7 +28,9 @@ class SopraApplication : BoardGameApplication("SoPra Game") {
         hideMenuScene()
         
     }
-
+    private val titleScene = TitleScene {
+        showMenuScene(mainMenuScene)
+    }
     /**
      * US-21: Calculates the final scores of [game] and shows the result screen.
      * To be called when the game is over
@@ -40,14 +42,14 @@ class SopraApplication : BoardGameApplication("SoPra Game") {
     }
 
     init {
-        // The EXIT button of the menu was never wired before
+        /** The EXIT button of the menu was never wired before */
         mainMenuScene.exitButton.onMouseClicked = { exit() }
         resultScene.exitButton.onMouseClicked = { exit() }   // US-21
 
-        // Once the services notify the GUI (Refreshable in the diagram):
+        /** Once the services notify the GUI (Refreshable in the diagram):*/
         rootService.addRefreshables(helloScene, mainMenuScene)
 
-        showMenuScene(mainMenuScene)
+        showMenuScene(titleScene)
 
     }
 }

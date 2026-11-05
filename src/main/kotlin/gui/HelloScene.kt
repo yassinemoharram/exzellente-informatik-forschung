@@ -15,6 +15,8 @@ import tools.aqua.bgw.core.Alignment
 import tools.aqua.bgw.core.BoardGameScene
 import tools.aqua.bgw.util.Font
 import tools.aqua.bgw.visual.ColorVisual
+import tools.aqua.bgw.visual.ImageVisual
+import tools.aqua.bgw.core.Color
 
 /**
  * The game scene: central literature, the player areas and the hand cards.
@@ -78,7 +80,7 @@ class HelloScene(
         posY =LABEL_POS_Y,
         text ="Central Literature",
         alignment = Alignment.CENTER,
-        font = Font(size =LABEL_FONT_SIZE)
+        font = Font(size =LABEL_FONT_SIZE,Color(0xE6C779))
     )
 
     private val literatureCardview =mutableListOf<CardView>()
@@ -337,8 +339,8 @@ class HelloScene(
     /** Start of the scene */
 
     init {
-        /** Green table. */
-        background = ColorVisual(108, 168, 59)
+
+        background = ImageVisual("poker_table_background.jpg")
 
         addComponents(centralLiteratureLabel)
         addComponents(nextPlayerButton)
