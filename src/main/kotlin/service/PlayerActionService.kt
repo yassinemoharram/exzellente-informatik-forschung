@@ -13,11 +13,27 @@ class PlayerActionService(
     private var strategieKarten: List<ResearchCard>? = null
 
     /**
+     *Prüft, ob der Spieler noch eine der zwei Karten auswählen muss
+     *true, wenn der Spieler noch eine Karte auswählen muss
+     */
+    fun istStrategieAnpassenAktiv(): Boolean {
+        return strategieKarten != null
+    }
+
+    /**
      * US-13: Literatur nutzen.
      * Eine Karte aus der zentralen Literatur auf den passenden
      * Forschungsstapel legen. Kostet 2 Aktionspunkte.
      */
     fun useLiterature(index: Int) {
+        //Keine andere Aktion während Strategie anpassen
+        if (istStrategieAnpassenAktiv()) {
+            onAllRefreshables {
+                meldeFehler("Bitte zuerst Strategie anpassen beenden.")
+            }
+            return
+        }
+
         val game = checkNotNull(rootService.currentGame) {
             "Kein Spiel gestartet."
         }
@@ -64,6 +80,14 @@ class PlayerActionService(
      *Der aktuelle Spieler zieht eine Karte und bezahlt dafür 1 AP
      */
     fun neueIdeenGewinnen() {
+        //keine andere Aktion während Strategie anpassen
+        if (istStrategieAnpassenAktiv()) {
+            onAllRefreshables {
+                meldeFehler("Bitte zuerst Strategie anpassen beenden.")
+            }
+            return
+        }
+
         val game = rootService.currentGame
 
         //schickt eine Fehlermeldung an die Oberfläche, wenn noch kein Spiel läuft
@@ -188,7 +212,7 @@ class PlayerActionService(
      * Beendet "Strategie anpassen"
      * eine von den gezogenen Karten wird abgeworfen, die andere behalten
      */
-    fun beendeStrategieAnpassen(karteZumAbwerfen: ResearchCard) {
+    fun beendeStrategieAnpassen(karteZumAbwerfen: ResearchCard): Boolean {
         val game = rootService.currentGame
 
         //Prüfen ob ein Spiel läuft
@@ -196,7 +220,7 @@ class PlayerActionService(
             onAllRefreshables {
                 meldeFehler("Es wurde noch kein Spiel gestartet.")
             }
-            return
+            return false
         }
 
         //Die 2 gezogenen Karten holen
@@ -206,7 +230,7 @@ class PlayerActionService(
             onAllRefreshables {
                 meldeFehler("Strategie anpassen wurde noch nicht gestartet.")
             }
-            return
+            return false
         }
 
         //prüfen, ob die ausgewählte Karte zu den zwei Karten gehört
@@ -214,7 +238,7 @@ class PlayerActionService(
             onAllRefreshables {
                 meldeFehler("Bitte wähle eine der zwei gezogenen Karten aus.")
             }
-            return
+            return false
         }
 
         val gameService = rootService.gameService
@@ -224,7 +248,7 @@ class PlayerActionService(
             onAllRefreshables {
                 meldeFehler("Nicht genug AP vorhanden.")
             }
-            return
+            return false
         }
 
         val faculty = gameService.getCurrentFaculty()
@@ -251,6 +275,9 @@ class PlayerActionService(
         onAllRefreshables {
             refreshHandCardViews()
         }
+
+        //Die Aktion wurde erfolgreich beendet
+        return true
     }
 
 
