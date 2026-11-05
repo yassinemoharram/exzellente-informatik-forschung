@@ -15,13 +15,10 @@ import tools.aqua.bgw.core.Alignment
 import tools.aqua.bgw.core.BoardGameScene
 import tools.aqua.bgw.util.Font
 import tools.aqua.bgw.visual.ColorVisual
-<<<<<<< src/main/kotlin/gui/HelloScene.kt
 import tools.aqua.bgw.visual.ImageVisual
 import tools.aqua.bgw.core.Color
-=======
 import tools.aqua.bgw.components.layoutviews.Pane
 import tools.aqua.bgw.components.ComponentView
->>>>>>> src/main/kotlin/gui/HelloScene.kt
 
 /**
  * The game scene: central literature, the player areas and the hand cards.
