@@ -24,6 +24,9 @@ interface Refreshable {
 
     fun refreshHandCardViews() {}
 
+    fun refreshAfterKonkurrenzAusbremsen() {}
+
+
     /**
      * gibt eine Fehlermeldung an die GUI weiter
      *GUI zeigt dem Spieler, warum eine Aktion nicht möglich ist

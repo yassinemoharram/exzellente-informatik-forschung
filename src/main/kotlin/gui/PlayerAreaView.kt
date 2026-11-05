@@ -32,6 +32,9 @@ enum class PlayerAreaPosition {
  *  - active player   -> scale 1.0 at the BOTTOM seat
  *  - inactive player -> scale 0.55 at the TOP / LEFT / RIGHT seat
  *
+ * Published cards are drawn in a row, overlapping, so every published card stays visible
+ * for all players (US-14).
+ *
  * Class diagram name: "PlayerArea" (faculty, isActive, updateActiveHighlight).
  */
 class PlayerAreaView(
@@ -40,7 +43,6 @@ class PlayerAreaView(
     initiallyActive: Boolean,               //is it this player's turn at the start?
     private val loader: CardImageLoader     //gives us the card pictures
 ) {
-
 
     // Constants
 
@@ -61,6 +63,11 @@ class PlayerAreaView(
         //Publish area
         const val PUBLISH_X = 638
         const val PUBLISH_WIDTH = 370
+
+        //Published cards: laid out in a row, overlapping, so every card stays visible
+        const val PUBLISH_CARD_WIDTH = 130
+        const val PUBLISH_CARD_HEIGHT = 200
+        const val PUBLISH_MAX_STEP = 40
 
         //Face down hand of inactive players (small backs in a row below the stacks)
         const val HIDDEN_CARD_WIDTH = 65
@@ -98,9 +105,7 @@ class PlayerAreaView(
     private var displayedName = faculty.name
     private var isActive = initiallyActive
 
-
-    //The container:everything below lives inside it
-
+    //The container: everything below lives inside it
 
     private val container = Pane<ComponentView>(
         posX = topLeft(position).first,
@@ -108,8 +113,6 @@ class PlayerAreaView(
         width = AREA_WIDTH,
         height = AREA_HEIGHT
     )
-
-
 
     private val background = Pane<CardView>(
         posX = 0,
@@ -147,6 +150,11 @@ class PlayerAreaView(
                 visual = SLOT_VISUAL
             )
         }
+    /**
+     * Notifies HelloScene when a research area is clicked.
+     * The scene decides whether an action should be executed.
+     */
+    var onResearchAreaSelected: ((Faculty, ResearchArea) -> Unit)? = null
 
     private val researchLabels: Map<ResearchArea, Label> =
         ResearchArea.entries.withIndex().associate { (index, area) ->
@@ -160,7 +168,7 @@ class PlayerAreaView(
             )
         }
 
-    /** The stack for published cards (wide, on the right side). */
+    /** The empty see-through slot behind the published cards (wide, on the right side). */
     val publishArea = CardStack<CardView>(
         posX = PUBLISH_X,
         posY = STACKS_Y,
@@ -178,9 +186,11 @@ class PlayerAreaView(
         font = Font(size = 20)
     )
 
+    /** The face-up published cards of this player (all of them, in a row). */
+    private val publishedViews = mutableListOf<CardView>()
+
     /** The face-down hand cards (only filled while this player is NOT active). */
     private val hiddenHandViews = mutableListOf<CardView>()
-
 
     init {
         // Things added LATER are drawn ON TOP of earlier ones.
@@ -188,6 +198,13 @@ class PlayerAreaView(
         container.add(innerBackground)
         container.add(nameLabel)
         researchAreas.values.forEach { container.add(it) }
+        researchAreas.forEach { (area, stack) ->
+            stack.onMouseClicked = {
+                if (!isActive) {
+                    onResearchAreaSelected?.invoke(faculty, area)
+                }
+            }
+        }
         researchLabels.values.forEach { container.add(it) }
         container.add(publishArea)
         container.add(publishLabel)
@@ -196,8 +213,6 @@ class PlayerAreaView(
         updateActiveHighlight(initiallyActive)
         container.scale = scaleFor(initiallyActive)
     }
-
-
 
     /** Changes the player's name (e.g. after renaming). */
     fun setName(name: String) {
@@ -234,16 +249,14 @@ class PlayerAreaView(
         scene.removeComponents(container)
     }
 
-    /** Redraws research stacks, publish stack and (if inactive) the face-down hand. */
+    /** Redraws research stacks, published cards and (if inactive) the face-down hand. */
     fun refresh() {
         researchAreas.forEach { (area, stack) ->
             stack.clear()
             faculty.researchActivity.getValue(area).forEach { stack.add(faceUp(it)) }
         }
 
-        publishArea.clear()
-        faculty.publications.forEach { publishArea.add(faceUp(it)) }
-
+        refreshPublished()
         refreshHiddenHand()
     }
 
@@ -257,6 +270,32 @@ class PlayerAreaView(
         height = STACK_HEIGHT,
         front = loader.frontImageFor(card.suit, card.value)
     )
+
+    /** Draws all published cards in a row. The more cards, the closer they sit together. */
+    private fun refreshPublished() {
+        publishedViews.forEach { container.remove(it) }
+        publishedViews.clear()
+
+        val cards = faculty.publications
+        if (cards.isEmpty()) return
+
+        // Space left for moving cards to the right (the first card takes one card width).
+        val freeWidth = PUBLISH_WIDTH - PUBLISH_CARD_WIDTH
+        val step =
+            if (cards.size > 1) minOf(PUBLISH_MAX_STEP, freeWidth / (cards.size - 1)) else 0
+
+        cards.forEachIndexed { i, card ->
+            val view = CardView(
+                posX = PUBLISH_X + i * step,
+                posY = STACKS_Y,
+                width = PUBLISH_CARD_WIDTH,
+                height = PUBLISH_CARD_HEIGHT,
+                front = loader.frontImageFor(card.suit, card.value)
+            )
+            publishedViews.add(view)
+            container.add(view)
+        }
+    }
 
     /** Shows the hand as small card backs. The active player's hand is drawn by HelloScene. */
     private fun refreshHiddenHand() {

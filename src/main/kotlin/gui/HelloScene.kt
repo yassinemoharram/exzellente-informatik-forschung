@@ -15,6 +15,8 @@ import tools.aqua.bgw.core.Alignment
 import tools.aqua.bgw.core.BoardGameScene
 import tools.aqua.bgw.util.Font
 import tools.aqua.bgw.visual.ColorVisual
+import tools.aqua.bgw.components.layoutviews.Pane
+import tools.aqua.bgw.components.ComponentView
 
 /**
  * The game scene: central literature, the player areas and the hand cards.
@@ -29,46 +31,46 @@ import tools.aqua.bgw.visual.ColorVisual
 class HelloScene(
     private val rootService: RootService
 ) : BoardGameScene(), Refreshable {
-    // Constants
+    /** Constants */
 
     private companion object {
         const val SCENE_WIDTH = 1920
 
-        //Size of every card.
+        /** Size of every card.*/
         const val CARD_WIDTH = 100
         const val CARD_HEIGHT = 140
 
-        //y position of the hand cards (at the bottom of the screen).
+        /** y position of the hand cards (at the bottom of the screen). */
         const val HAND_POS_Y = 910.0
-        //How far a selected hand card is lifted.
+        /** How far a selected hand card is lifted. */
         const val SELECT_LIFT = 30
 
-        //The title "Central Literature".
+        /** The title "Central Literature". */
         const val LABEL_WIDTH = 600
         const val LABEL_HEIGHT = 60
         const val LABEL_POS_X = 660
         const val LABEL_POS_Y = 390
         const val LABEL_FONT_SIZE = 40
 
-        //The row of cards in the middle.
+        /** The row of cards in the middle. */
         const val LITERATURE_CARD_GAP = 15
         const val LITERATURE_CARD_Y = 450
         const val MAX_LITERATURE_CARDS = 6
     }
 
 
-    //Data
-    // Use the real central literature cards from the current game instead of test data.
+    /** Data */
+    /** Use the real central literature cards from the current game instead of test data.*/
     private val literatureCards: List<ResearchCard>
         get() = rootService.currentGame?.centralLiterature ?: emptyList()
 
 
-    //The players, in the order of the names from the menu.
+    /**The players, in the order of the names from the menu. */
     //TODO: later this comes from rootService.currentGame.faculties
     private val faculties = mutableListOf<Faculty>()
 
 
-    // Things that are drawn on the screen
+    /** Things that are drawn on the screen */
     private val cardImageLoader =CardImageLoader()
 
     private val centralLiteratureLabel =Label(
@@ -83,10 +85,10 @@ class HelloScene(
 
     private val literatureCardview =mutableListOf<CardView>()
 
-    // The card pictures of the ACTIVE player's hand.
+    /** The card pictures of the ACTIVE player's hand. */
     private val handCardViews = mutableListOf<CardView>()
 
-    // The currently selected (lifted) hand card. null = none.
+    /** The currently selected (lifted) hand card. null = none. */
     private var selectedHandCard: CardView? = null
 
     /** The selected hand card as entity, or null. For the later "play a card" stories. */
@@ -97,16 +99,16 @@ class HelloScene(
             return faculties.getOrNull(activeIndex)?.handCards?.getOrNull(index)
         }
 
-    //One PlayerAreaView per player, in the order of the names from the menu.
+    /** One PlayerAreaView per player, in the order of the names from the menu. */
     private val playerAreaViews = mutableListOf<PlayerAreaView>()
 
-    //Seat of each player when HE is active; the other seats follow clockwise.
+    /** Seat of each player when HE is active; the other seats follow clockwise. */
     private var seatOrder = listOf<PlayerAreaPosition>()
 
-    //Index of the active player (0 = first name from the menu).
+    /** Index of the active player (0 = first name from the menu). */
     private var activeIndex = 0
 
-    //An extra card area (from the class diagram) invisible and not used yet.
+    /** An extra card area (from the class diagram) invisible and not used yet. */
     val area = Area<CardView>(
         posX = 200,
         posY = 100,
@@ -114,10 +116,14 @@ class HelloScene(
         height = 200
     )
 
-    //Für die Menü mit den 6 Aktionen
+    /** Für die Menü mit den 6 Aktionen */
     private val actionPanel = ActionPanel(rootService)
 
-    // Knopf links neben dem aktuellen Spieler (für die Menü mit den 6 Aktionen )
+    // True while the player is selecting a target for Konkurrenz ausbremsen.
+    private var konkurrenzSelectionActive = false
+
+
+    /** Knopf links neben dem aktuellen Spieler (für die Menü mit den 6 Aktionen ) */
     private val aktionenButton = Button(
         posX = 25,
         posY = 620,
@@ -132,7 +138,7 @@ class HelloScene(
         }
     }
 
-    //TEST button: every click makes the next player active. Delete when the real turn logic exists.
+    /** TEST button: every click makes the next player active. Delete when the real turn logic exists */
     private val nextPlayerButton = Button(
         posX =1650,
         posY =900,
@@ -150,7 +156,7 @@ class HelloScene(
 
 
 
-//Central literature (the row of cards in the middle)
+/** Central literature (the row of cards in the middle) */
 
 
     /** Redraws the middle row: old pictures out, new pictures in. */
@@ -187,19 +193,19 @@ class HelloScene(
     }
 
     // ------------------------------------------------------------------
-    // Hand cards (bottom of the screen) = hand of the ACTIVE player
+    /** Hand cards (bottom of the screen) = hand of the ACTIVE player */
     // ------------------------------------------------------------------
 
     /** Redraws the hand of the active player. Clicking a card lifts it; clicking again puts it back. */
     override fun refreshHandCardViews() {
-        // Remove the old pictures. The old selection is gone with them.
+        /** Remove the old pictures. The old selection is gone with them. */
         removeComponents(handCardViews)
         handCardViews.clear()
         selectedHandCard=null
 
         val handCards=faculties.getOrNull(activeIndex)?.handCards ?: emptyList()
 
-        // x of the first card, so that the hand is centered.
+        /** x of the first card, so that the hand is centered. */
         var cardPositionX=(SCENE_WIDTH - handCards.size * CARD_WIDTH) / 2
 
         for (card in handCards) {
@@ -220,7 +226,7 @@ class HelloScene(
                     cardView.posY =HAND_POS_Y
                     selectedHandCard =null
                 } else {
-                    //Put the other selected card down first, then lift this one.
+                    /** Put the other selected card down first, then lift this one. */
                     selectedHandCard?.posY =HAND_POS_Y
                     selectedHandCard =cardView
                     cardView.posY =HAND_POS_Y - SELECT_LIFT
@@ -232,7 +238,7 @@ class HelloScene(
     }
 
     // ------------------------------------------------------------------
-    // Player areas
+    /** Player areas */
     // ------------------------------------------------------------------
 
     /**
@@ -282,6 +288,19 @@ class HelloScene(
                 loader =cardImageLoader
             )
 
+            // Detects when the player selects an opponent's research stack
+            // and shows the confirmation dialog for Konkurrenz ausbremsen.
+            // Opens the confirmation only for a non-empty opponent research stack.
+            playerAreaView.onResearchAreaSelected = { opponent, area ->
+                if (konkurrenzSelectionActive) {
+                    if (opponent.researchActivity.getValue(area).isEmpty()) {
+                        actionPanel.meldeFehler("Dieser Forschungsstapel ist leer.")
+                    } else {
+                        showKonkurrenzConfirmation(opponent, area)
+                    }
+                }
+            }
+
             playerAreaViews.add(playerAreaView)
             playerAreaView.addTo(this)
         }
@@ -301,7 +320,7 @@ class HelloScene(
     fun setActivePlayer(index: Int) {
         val playerCount = playerAreaViews.size
         if (playerCount == 0 || index !in 0 until playerCount) return
-
+        cancelKonkurrenzSelection()
         activeIndex = index
 
         playerAreaViews.forEachIndexed { i, view ->
@@ -314,7 +333,7 @@ class HelloScene(
             view.moveTo(seat, isActive)
         }
 
-        //Show the hand of the new active player.
+        /**Show the hand of the new active player.*/
         refreshHandCardViews()
     }
 
@@ -322,6 +341,11 @@ class HelloScene(
     override fun refreshAfterTurnChanged() {
         val game = rootService.currentGame ?: return
         setActivePlayer(game.facultyAtTurn)
+    }
+
+    /** Updates all research stacks after Konkurrenz ausbremsen. */
+    override fun refreshAfterKonkurrenzAusbremsen() {
+        playerAreaViews.forEach { it.refresh() }
     }
 
     /**
@@ -334,10 +358,118 @@ class HelloScene(
         }
 
     }
-    // Start of the scene
+
+    /** Confirmation dialog for Konkurrenz ausbremsen. */
+    private val konkurrenzDialog = Pane<ComponentView>(
+        posX = 720,
+        posY = 220,
+        width = 480,
+        height = 170
+    ).apply {
+        visual = ColorVisual(235, 245, 225)
+        isVisible = false
+    }
+
+    private val konkurrenzMessage = Label(
+        posX = 20,
+        posY = 15,
+        width = 440,
+        height = 75,
+        text = "",
+        alignment = Alignment.CENTER,
+        font = Font(18)
+    )
+
+    private val abbrechenButton = Button(
+        posX = 30,
+        posY = 105,
+        width = 190,
+        height = 45,
+        text = "Abbrechen"
+    )
+
+    private val bestaetigenButton = Button(
+        posX = 260,
+        posY = 105,
+        width = 190,
+        height = 45,
+        text = "Bestätigen"
+    )
+
+    /** Shows a confirmation dialog before discarding an opponent's research card. */
+    /** Shows a confirmation dialog before discarding an opponent's research card. */
+    private fun showKonkurrenzConfirmation(
+        opponent: Faculty,
+        area: ResearchArea
+    ) {
+        konkurrenzMessage.text =
+            "Konkurrenz ausbremsen?\n" +
+                    "${opponent.name} - $area\n" +
+                    "Kosten: 2 AP"
+
+        // Show the dialog and temporarily disable the action menu.
+        konkurrenzDialog.isVisible = true
+        actionPanel.pane.isVisible = false
+        aktionenButton.isDisabled = true
+
+        // Cancel without executing the action.
+        abbrechenButton.onMouseClicked = {
+            konkurrenzDialog.isVisible = false
+            aktionenButton.isDisabled = false
+            cancelKonkurrenzSelection()
+        }
+
+        // Confirm and execute the action through the service.
+        bestaetigenButton.onMouseClicked = {
+            konkurrenzDialog.isVisible = false
+            aktionenButton.isDisabled = false
+
+            try {
+                rootService.playerActionService.konkurrenzAusbremsen(opponent, area)
+            } catch (e: IllegalArgumentException) {
+                actionPanel.pane.isVisible = true
+                actionPanel.meldeFehler(e.message ?: "Aktion nicht möglich")
+            }
+            cancelKonkurrenzSelection()
+        }
+    }
+
+
+
+
+
+
+    /**
+     * Starts the opponent selection mode for Konkurrenz ausbremsen.
+     * Checks if the current player has enough action points (2 AP).
+     * If not, displays an error message and prevents the selection.
+     */
+    private fun startKonkurrenzSelection() {
+        if (rootService.gameService.getRemainingActionPoints() < 2) {
+            konkurrenzSelectionActive = false
+            actionPanel.meldeFehler("Nicht genügend Aktionspunkte (2 AP benötigt).")
+            return
+        }
+
+        konkurrenzSelectionActive = true
+    }
+
+    /**
+     * Cancels the current Konkurrenz ausbremsen selection.
+     */
+    /**
+     * Cancels the opponent selection and restores the action controls.
+     */
+    private fun cancelKonkurrenzSelection() {
+        konkurrenzSelectionActive = false
+        konkurrenzDialog.isVisible = false
+        aktionenButton.isDisabled = false
+    }
+
+    /** Start of the scene */
 
     init {
-        // Green table.
+        /** Green table. */
         background = ColorVisual(108, 168, 59)
 
         addComponents(centralLiteratureLabel)
@@ -352,6 +484,19 @@ class HelloScene(
         addComponents(actionPanel.pane)
         addComponents(aktionenButton)
 
-        // No test hand here anymore: hands are created in setPlayerNames.
+        konkurrenzDialog.addAll(
+            konkurrenzMessage,
+            abbrechenButton,
+            bestaetigenButton
+        )
+
+        addComponents(konkurrenzDialog)
+
+        actionPanel.onKonkurrenzAusbremsenRequested = {
+            startKonkurrenzSelection()
+        }
+
+
+
     }
 }
