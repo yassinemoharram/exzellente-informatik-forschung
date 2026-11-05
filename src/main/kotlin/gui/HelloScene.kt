@@ -427,6 +427,7 @@ class HelloScene(
             try {
                 rootService.playerActionService.konkurrenzAusbremsen(opponent, area)
             } catch (e: IllegalArgumentException) {
+                actionPanel.pane.isVisible = true
                 actionPanel.meldeFehler(e.message ?: "Aktion nicht möglich")
             }
             cancelKonkurrenzSelection()
@@ -439,9 +440,17 @@ class HelloScene(
 
 
     /**
-     * Starts the target selection for Konkurrenz ausbremsen.
+     * Starts the opponent selection mode for Konkurrenz ausbremsen.
+     * Checks if the current player has enough action points (2 AP).
+     * If not, displays an error message and prevents the selection.
      */
     private fun startKonkurrenzSelection() {
+        if (rootService.gameService.getRemainingActionPoints() < 2) {
+            konkurrenzSelectionActive = false
+            actionPanel.meldeFehler("Nicht genügend Aktionspunkte (2 AP benötigt).")
+            return
+        }
+
         konkurrenzSelectionActive = true
     }
 

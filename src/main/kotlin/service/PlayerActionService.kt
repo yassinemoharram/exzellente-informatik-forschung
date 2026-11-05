@@ -108,6 +108,8 @@ class PlayerActionService(
         // Spend 2 action points
         rootService.gameService.spendActionPoints(2)
 
+
+
         // Notify the GUI
         onAllRefreshables {
             refreshAfterKonkurrenzAusbremsen()
