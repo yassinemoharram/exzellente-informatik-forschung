@@ -3,6 +3,8 @@ package service
 import entity.Faculty
 import entity.FacultyGame
 import entity.ResearchArea
+
+/** Berechnet den Endstand aus Forschungspunkten und den veröffentlichten Karten. */
 class ScoreService {
 
     //its just an easier way to change the bonus numbers
@@ -36,8 +38,11 @@ class ScoreService {
         val best = scores.values.maxOrNull() ?: return emptyList()
         return scores.filterValues { it == best }.keys.toList()
     }
+    /** Zählt die veröffentlichten Karten eines Spielers in einem Forschungsbereich. */
     private fun publishedCount(faculty: Faculty, area: ResearchArea): Int =
         faculty.publications.count { it.suit == area }
+
+    /** Vergibt Mehrheitsboni anhand der veröffentlichten Karten pro Forschungsbereich. */
     private fun addMajorityBonuses(faculties: List<Faculty>, scores: MutableMap<Faculty, Int>) {
         for (area in ResearchArea.entries) {
             val counts = faculties.associateWith { publishedCount(it, area) }
@@ -56,9 +61,12 @@ class ScoreService {
             }
         }
     }
+
+    /** Vergibt den Breitenbonus, wenn ein Spieler in allen Bereichen publiziert hat. */
     private fun breadthBonus(faculty: Faculty): Int =
         if (ResearchArea.entries.all { publishedCount(faculty, it) >= 1 }) BREADTH_BONUS else 0
 
+    /** Vergibt den Fokusbonus ab acht Publikationen in einem Forschungsbereich. */
     private fun focusBonus(faculty: Faculty): Int =
         if (ResearchArea.entries.any { publishedCount(faculty, it) >= FOCUS_MIN_CARDS }) FOCUS_BONUS else 0
 

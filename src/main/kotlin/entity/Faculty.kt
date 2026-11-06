@@ -13,7 +13,7 @@ class Faculty(val name:String){
     val researchActivity : Map<ResearchArea, Stack<ResearchCard>> = ResearchArea.entries.associateWith { Stack() }
     /** aktuelle Karten im Hand */
     val handCards : MutableList<ResearchCard> = mutableListOf()
-    /**die publizierte Karten */
+    /** Cards this faculty has published and that count toward final publication scoring. */
     val publications :MutableList<ResearchCard> = mutableListOf()
 
     /**

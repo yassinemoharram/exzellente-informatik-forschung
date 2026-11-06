@@ -17,7 +17,7 @@ class  BrettVorbereitung {
             "At least one player name is required." 
         } 
 
-        ClearStates(facultyGame)
+        clearStates(facultyGame)
 
         require(playerNames.size * 5 <= ResearchArea.entries.size * ResearchTopic.entries.size) { 
             "There are not enough cards to deal five cards to every player." 
@@ -47,7 +47,7 @@ class  BrettVorbereitung {
 
     }
     
-    fun ClearStates(facultyGame: FacultyGame) {
+    fun clearStates(facultyGame: FacultyGame) {
         /**Leert die Zustände des Spiels, um ein neues Spiel zu starten.
          * Setzt den Zugbeginn auf die erste Fakultät zurück
          * Markiert dass das Endspiel noch nicht begonnen hat*/

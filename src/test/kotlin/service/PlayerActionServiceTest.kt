@@ -11,6 +11,108 @@ import org.junit.jupiter.api.Test
 
 class PlayerActionServiceTest {
 
+    /** Prüft Kosten, Kartenverschiebung, Punkte, Logeintrag und Anzeigeaktualisierung. */
+    @Test
+    fun publishMovesCardsAwardsPointsAndWritesToLog() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        val faculty = Faculty("Spieler 1")
+        faculty.actionPoints = 2
+        game.faculties.add(faculty)
+
+        val cards = listOf(
+            ResearchCard(ResearchArea.AI, ResearchTopic.ACE),
+            ResearchCard(ResearchArea.AI, ResearchTopic.TWO),
+            ResearchCard(ResearchArea.AI, ResearchTopic.THREE)
+        )
+        cards.forEach(faculty::addResearch)
+        rootService.currentGame = game
+
+        var refreshCalled = false
+        rootService.addRefreshable(object : Refreshable {
+            override fun refreshAfterPublication() {
+                refreshCalled = true
+            }
+        })
+
+        rootService.playerActionService.kartePubliziueren(ResearchArea.AI)
+
+        assertTrue(faculty.researchActivity.getValue(ResearchArea.AI).isEmpty())
+        assertEquals(cards, faculty.publications)
+        assertEquals(6, faculty.researchPoints)
+        assertEquals(0, faculty.actionPoints)
+        assertEquals(
+            listOf("Spieler 1 hat im Bereich AI 3 Karten publiziert."),
+            rootService.actionLogService.getEntries()
+        )
+        assertTrue(refreshCalled)
+    }
+
+    /** Bei einem leeren Forschungsstapel bleiben Karten und Aktionslog unverändert. */
+    @Test
+    fun publishWithEmptyResearchAreaDoesNotWriteToLog() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        val faculty = Faculty("Spieler 1")
+        faculty.actionPoints = 2
+        game.faculties.add(faculty)
+        rootService.currentGame = game
+
+        rootService.playerActionService.kartePubliziueren(ResearchArea.AI)
+
+        assertEquals(2, faculty.actionPoints)
+        assertTrue(faculty.publications.isEmpty())
+        assertTrue(rootService.actionLogService.getEntries().isEmpty())
+    }
+
+    /** Prüft die Punktestufen für Publikationen einschließlich des Erstpublikationsbonus. */
+    @Test
+    fun publishAwardsPointsBasedOnPublishedCardCount() {
+        val expectedPointsByCardCount = mapOf(
+            2 to 4,
+            3 to 6,
+            4 to 8,
+            5 to 10,
+            6 to 10
+        )
+
+        expectedPointsByCardCount.forEach { (cardCount, expectedPoints) ->
+            val rootService = RootService()
+            val game = FacultyGame()
+            val faculty = Faculty("Spieler 1")
+            faculty.actionPoints = 2
+            game.faculties.add(faculty)
+            List(cardCount) {
+                ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
+            }.forEach(faculty::addResearch)
+            rootService.currentGame = game
+
+            rootService.playerActionService.kartePubliziueren(ResearchArea.AI)
+
+            assertEquals(expectedPoints, faculty.researchPoints)
+        }
+    }
+
+    /** Bei zu wenigen Aktionspunkten bleiben Forschungsstapel, Punkte und Aktionslog unverändert. */
+    @Test
+    fun publishWithInsufficientActionPointsDoesNotWriteToLog() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        val faculty = Faculty("Spieler 1")
+        faculty.actionPoints = 1
+        val card = ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
+        faculty.addResearch(card)
+        game.faculties.add(faculty)
+        rootService.currentGame = game
+
+        rootService.playerActionService.kartePubliziueren(ResearchArea.AI)
+
+        assertEquals(1, faculty.actionPoints)
+        assertEquals(listOf(card), faculty.researchActivity.getValue(ResearchArea.AI))
+        assertTrue(faculty.publications.isEmpty())
+        assertTrue(rootService.actionLogService.getEntries().isEmpty())
+    }
+
     @Test
     fun testUseLiterature() {
         val rootService = RootService()
