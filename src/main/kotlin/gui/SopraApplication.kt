@@ -1,9 +1,8 @@
 package gui
 
-import entity.FacultyGame          // US-21
+
 import service.BrettVorbereitung
 import service.RootService
-import service.ScoreService        // US-21
 import tools.aqua.bgw.core.BoardGameApplication
 
 /**
@@ -12,7 +11,6 @@ import tools.aqua.bgw.core.BoardGameApplication
 class SopraApplication : BoardGameApplication("SoPra Game") {
 
     val rootService = RootService()
-    private val scoreService = ScoreService()   // US-21
     private val helloScene = HelloScene(rootService)
     private val resultScene = ResultScene()     // US-21
 
@@ -30,15 +28,6 @@ class SopraApplication : BoardGameApplication("SoPra Game") {
     }
     private val titleScene = TitleScene {
         showMenuScene(mainMenuScene)
-    }
-    /**
-     * US-21: Calculates the final scores of [game] and shows the result screen.
-     * To be called when the game is over
-     */
-    fun showResults(game: FacultyGame) {
-        val scores = scoreService.calculateScores(game)
-        resultScene.showResult(scores, scoreService.getWinners(scores))
-        showMenuScene(resultScene)
     }
 
     init {

@@ -1,5 +1,6 @@
 package gui
 
+import tools.aqua.bgw.visual.ImageVisual
 import kotlin.math.pow
 import entity.Faculty
 import tools.aqua.bgw.animation.DelayAnimation
@@ -12,6 +13,8 @@ import tools.aqua.bgw.core.Color
 import tools.aqua.bgw.core.MenuScene
 import tools.aqua.bgw.util.Font
 import tools.aqua.bgw.visual.ColorVisual
+import java.awt.Image
+import javax.swing.text.html.CSS.Attribute.FONT_SIZE
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -36,7 +39,7 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
         const val PANEL_HEIGHT = 700
 
         /** First score row and the distance between two rows. */
-        const val ROW_START_Y = 150
+        const val ROW_START_Y = 170
         const val ROW_STEP = 70
 
         /** Timing: one tick = 50 ms. */
@@ -89,21 +92,36 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
         height = PANEL_HEIGHT,
         posX = 1920 / 2 - PANEL_WIDTH / 2,
         posY = 1080 / 2 - PANEL_HEIGHT / 2,
-        visual = ColorVisual(Color(0x0C2027))
+        visual = ImageVisual("result_panel.png")
     )
 
-    private val titleLabel = Label(
-        text = "FINAL SCORES",
-        width = PANEL_WIDTH,
-        height = 100,
-        posX = 0,
-        posY = 30,
-        alignment = Alignment.CENTER,
-        font = Font(30, FONT_COLOR, FONT_NAME)
+    private val titelArtwork = Pane<UIComponent>(
+        width = 600,
+        height = 90,
+        posX = 660,
+        posY = 205 ,
+        visual = ImageVisual("label_final_results.png")
     )
 
+    private val standingHeading = Pane<UIComponent>(
+        width = 410,
+        height = 38,
+        posX = 660,
+        posY = 310,
+        visual = ImageVisual("label_final_standing.png")
+    )
+
+    private val totalScoreHeading = Pane<UIComponent>(
+        width = 160,
+        height = 38,
+        posX = 1100,
+        posY = 310,
+        visual = ImageVisual("label_total_score.png")
+    )
     /** One label per player, filled in [showResult]. We keep them to change/remove them later */
     private val scoreLabels = mutableListOf<Label>()
+    private val playerNameLabels = mutableListOf<Label>()
+
 
     private val winnerLabel = Label(
         text = "",
@@ -117,28 +135,39 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
 
     /** Public so the application can wire it, like the exit button of the main menu */
     val exitButton = Button(
-        text = "EXIT",
+        text = "",
         width = 280,
         height = 60,
         posX = 50,
         posY = 600,
         font = Font(22, FONT_COLOR, FONT_NAME),
-        visual = ColorVisual(EXIT_COLOR)
+        visual = ImageVisual("button_exit.png")
     )
 
     /** Jumps to the final result. Only visible while the show is running */
     private val skipButton = Button(
-        text = "SKIP",
+        text = "",
         width = 280,
         height = 60,
         posX = 370,
         posY = 600,
         font = Font(22, FONT_COLOR, FONT_NAME),
-        visual = ColorVisual(SKIP_COLOR)
+        visual = ImageVisual("button_skip.png")
     ).apply {
+        isVisible = false
         onMouseClicked = { skip() }
     }
-
+    /** newGameButton to replay the game */
+    val newGameButton = Button(
+        text = "",
+        width = 280,
+        height = 60,
+        posX = 370,
+        posY = 600,
+        visual = ImageVisual("button_new_game.png")
+    ).apply {
+        isVisible = false
+    }
 
     /** State of the show */
 
@@ -173,8 +202,11 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
         /** A new show: stop an older one and clean up everything it left behind */
         runId++
         clearParticles()
+        playerNameLabels.forEach { contentPanel.remove(it) }
+        playerNameLabels.clear()
         scoreLabels.forEach { contentPanel.remove(it) }
         scoreLabels.clear()
+
         winnerLabel.text = ""
 
         this.winners = winners
@@ -183,22 +215,40 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
 
         /** All rows start at 0 points, in white */
         rows.forEachIndexed { i, row ->
-            val label = Label(
-                text = rowText(row, 0),
-                width = 600,
+            val rowY = ROW_START_Y + ROW_STEP * i
+
+            val nameLabel = Label(
+                text = "${i + 1}. ${row.faculty.name}",
+                width = 410,
                 height = 60,
                 posX = 50,
-                posY = ROW_START_Y + ROW_STEP * i,
+                posY = rowY,
                 alignment = Alignment.CENTER,
-                font = Font(26, FONT_COLOR, FONT_NAME)
+                font = Font(24, FONT_COLOR, FONT_NAME)
             )
-            scoreLabels.add(label)
-            contentPanel.add(label)
+
+            val pointsLabel = Label(
+                text = rowText(0),
+                width = 160,
+                height = 60,
+                posX = 490,
+                posY = rowY,
+                alignment = Alignment.CENTER,
+                font = Font(24, FONT_COLOR, FONT_NAME)
+            )
+
+            playerNameLabels.add(nameLabel)
+            scoreLabels.add(pointsLabel)
+
+            contentPanel.add(nameLabel)
+            contentPanel.add(pointsLabel)
         }
+
 
         phase = Phase.COUNTING
         phaseTicks = 0
         skipButton.isVisible = true
+        newGameButton.isVisible = false
         scheduleTick(runId)
     }
 
@@ -244,7 +294,7 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
             val value = minOf(row.points, limit)
             if (value != shown[i]) {
                 shown[i] = value
-                scoreLabels[i].text = rowText(row, value)
+                scoreLabels[i].text = rowText( value)
             }
         }
 
@@ -296,6 +346,7 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
 
         rows.forEachIndexed { i, row ->
             if (row.faculty in winners) {
+                playerNameLabels[i].font = Font(24, WINNER_COLOR, FONT_NAME)
                 scoreLabels[i].font = Font(26, WINNER_COLOR, FONT_NAME)
             }
         }
@@ -308,7 +359,7 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
         runId++   // the running tick loop stops by itself
         rows.forEachIndexed { i, row ->
             shown[i] = row.points
-            scoreLabels[i].text = rowText(row, row.points)
+            scoreLabels[i].text = rowText(row.points)
         }
         clearParticles()
         revealWinners()
@@ -318,6 +369,7 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
     private fun finish() {
         phase = Phase.DONE
         skipButton.isVisible = false
+        newGameButton.isVisible = true
     }
 
     /** Fireworks */
@@ -381,11 +433,18 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
 
     /** Helper */
 
-    private fun rowText(row: Row, value: Int): String =
-        "${row.faculty.name}: $value points"
+    private fun rowText( value: Int): String =
+        "$value points"
 
     init {
-        contentPanel.addAll(titleLabel, winnerLabel, exitButton, skipButton)
+        background = ImageVisual("result_background.png")
+        contentPanel.addAll(
+            winnerLabel,
+            exitButton,
+            skipButton,
+            newGameButton
+        )
         addComponents(contentPanel)
+        addComponents(titelArtwork, standingHeading, totalScoreHeading)
     }
 }
