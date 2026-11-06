@@ -54,6 +54,12 @@ class NeueIdeenGewinnenTest {
 
         // Kontrolliert ob eine Karte vom Nachziehstapel genommen wurde(vorher 1 Karte=> jetzt 0)
         assertTrue(game.drawStack.isEmpty())
+
+        //Prüfen, ob die erfolgreiche Aktion im Textprotokoll steht
+        assertEquals(
+            listOf("Spieler 1 hat eine neue Idee gewonnen (1 AP)."),
+            rootService.actionLogService.getEntries()
+        )
     }
 
     /**
@@ -97,6 +103,9 @@ class NeueIdeenGewinnenTest {
 
         //die richtige Fehlermeldung wird zurückgegeben
         assertEquals("Du hast schon 6 Handkarten.", testRefreshable.fehlermeldung)
+
+        //ohne erfolgreiche Aktion darf kein Protokolleintrag entstehen
+        assertTrue(rootService.actionLogService.getEntries().isEmpty())
 
     }
 
