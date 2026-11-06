@@ -29,6 +29,10 @@ class UnerlaubteAktionTest {
         }
     }
 
+    /**
+     * Prüft, dass eine Aktion bei fehlenden Aktionspunkten
+     * abgelehnt wird und der Spielzustand unverändert bleibt.
+     */
     @Test
     fun testNotEnoughActionPoints() {
         val (rootService, game) = createGame()
@@ -53,6 +57,10 @@ class UnerlaubteAktionTest {
         assertSame(card, game.drawStack.peek())
     }
 
+    /**
+     * Prüft, dass ein Spieler nach einer unerlaubten Aktion
+     * weiterspielen kann, sobald genügend Aktionspunkte vorhanden sind.
+     */
     @Test
     fun testPlayerCanContinueAfterError() {
         val (rootService, game) = createGame()
@@ -85,7 +93,10 @@ class UnerlaubteAktionTest {
         assertSame(card, faculty.handCards[0])
     }
 
-
+    /**
+     * Prüft, dass eine Karte, die sich nicht auf der Hand befindet,
+     * nicht abgeworfen werden kann und der Spielzustand unverändert bleibt.
+     */
     @Test
     fun testDiscardCardNotInHand() {
         val rootService = RootService()
