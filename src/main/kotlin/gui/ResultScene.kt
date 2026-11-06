@@ -13,8 +13,6 @@ import tools.aqua.bgw.core.Color
 import tools.aqua.bgw.core.MenuScene
 import tools.aqua.bgw.util.Font
 import tools.aqua.bgw.visual.ColorVisual
-import java.awt.Image
-import javax.swing.text.html.CSS.Attribute.FONT_SIZE
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
