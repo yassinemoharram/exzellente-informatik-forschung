@@ -87,14 +87,18 @@ class ActionPanel(
         isDisabled = true
     }
 
-    private val button5 = Button(
+    /** Der fünfte Button startet die Auswahl des zu publizierenden Forschungsbereichs. */
+    private val publizierenButton = Button(
         posX = 10,
         posY = 170,
         width = 175,
         height = 65,
-        text = "Noch frei"
+        text = "publizieren (2 AP)",
+        font = Font(14)
     ).apply {
-        isDisabled = true
+        onMouseClicked = {
+            startePublizieren()
+        }
     }
 
     private val button6 = Button(
@@ -124,6 +128,9 @@ class ActionPanel(
      */
     var onKonkurrenzAusbremsenRequested: (() -> Unit)? = null
 
+    /** Benachrichtigt die Szene, damit sie die Bereichsauswahl des aktiven Spielers einblendet. */
+    var onKartenPublizierenRequested: (() -> Unit)? = null
+
 
     init {
         // 6 Knöpfe + FehlerText auf unsere grüne Hauptfläche
@@ -132,7 +139,7 @@ class ActionPanel(
             konkurrenzButton,
             button3,
             button4,
-            button5,
+            publizierenButton,
             button6,
             fehlerLabel
         )
@@ -162,6 +169,12 @@ class ActionPanel(
         fehlerLabel.text = ""
         onKonkurrenzAusbremsenRequested?.invoke()
 
+    }
+
+    /** Entfernt eine alte Meldung und startet die Bereichsauswahl in der Szene. */
+    private fun startePublizieren() {
+        fehlerLabel.text = ""
+        onKartenPublizierenRequested?.invoke()
     }
 
 
