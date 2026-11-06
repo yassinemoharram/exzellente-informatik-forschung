@@ -74,6 +74,7 @@ class HelloScene(
 
     /** Things that are drawn on the screen */
     private val cardImageLoader =CardImageLoader()
+    private val drawStackView = DrawStackView(rootService)
 
     private val centralLiteratureLabel =Label(
         width =LABEL_WIDTH,
@@ -485,12 +486,13 @@ class HelloScene(
 
 
     /**
-     * Updates the AP display after an action.
+     * Updates the action points and the draw stack
+     * after a player action.
      */
     override fun refreshAfterActionPointsChanged() {
         updateActionPoints()
+        drawStackView.refresh()
     }
-
     /** Updates all research stacks after Konkurrenz ausbremsen. */
     override fun refreshAfterKonkurrenzAusbremsen() {
         playerAreaViews.forEach { it.refresh() }
@@ -621,6 +623,12 @@ class HelloScene(
         background = ImageVisual("poker_table_background.jpg")
 
         addComponents(centralLiteratureLabel)
+
+        // Add all six stack images to the scene.
+        addComponents(*drawStackView.views.toTypedArray())
+
+        // Display the image matching the current draw stack.
+        drawStackView.refresh()
 
         // Display the current player's action points
         addComponents(actionPointsLabel)
