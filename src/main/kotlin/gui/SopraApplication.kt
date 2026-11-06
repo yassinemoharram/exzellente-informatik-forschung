@@ -34,7 +34,9 @@ class SopraApplication : BoardGameApplication("SoPra Game") {
         /** The EXIT button of the menu was never wired before */
         mainMenuScene.exitButton.onMouseClicked = { exit() }
         resultScene.exitButton.onMouseClicked = { exit() }   // US-21
-
+        resultScene.newGameButton.onMouseClicked = {
+            showMenuScene(mainMenuScene)
+        }
         /** Once the services notify the GUI (Refreshable in the diagram):*/
         rootService.addRefreshables(helloScene, mainMenuScene)
 
