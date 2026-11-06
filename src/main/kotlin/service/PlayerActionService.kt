@@ -65,13 +65,15 @@ class PlayerActionService(
      * Implementierung aus main.
      */
     fun discardCard(card: ResearchCard) {
-        val game = rootService.currentGame
-
-        if (game == null) {
-            return
+        val game = checkNotNull(rootService.currentGame) {
+            "Kein Spiel gestartet."
         }
 
         val faculty = rootService.gameService.getCurrentFaculty()
+
+        require(card in faculty.handCards) {
+            "Diese Karte befindet sich nicht auf deiner Hand."
+        }
 
         faculty.handCards.remove(card)
         game.discardStack.push(card)
