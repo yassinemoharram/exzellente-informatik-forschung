@@ -77,14 +77,19 @@ class ActionPanel(
     }
 
 
+    // 4) Forschung vorantreiben (1 AP)
     private val button4 = Button(
         posX = 195,
         posY = 90,
         width = 175,
         height = 65,
-        text = "Noch frei"
+        text = "Forschung vorantreiben (1 AP)",
+        font = Font(14),
+        isWrapText = true
     ).apply {
-        isDisabled = true
+        onMouseClicked = {
+            forschungVorantreiben()
+        }
     }
 
     private val button5 = Button(
@@ -191,6 +196,32 @@ class ActionPanel(
         }
 
         return karten
+    }
+
+    /**
+     * Führt die Aktion Forschung vorantreiben mit einer
+     * ausgewählten Handkarte aus.
+     */
+    fun forschungVorantreiben() {
+        fehlerLabel.text = ""
+
+        // Ausgewählte Karte aus HelloScene holen
+        val handkarte = getSelectedCard()
+
+        if (handkarte == null) {
+            fehlerLabel.text = "Bitte wähle zuerst eine Handkarte aus."
+            return
+        }
+
+        // Spiellogik aus US-5 aufrufen
+        try {
+            rootService.playerActionService.advanceResearch(handkarte)
+            fehlerLabel.text = "Forschung erfolgreich vorangetrieben."
+        } catch (e: IllegalArgumentException) {
+            fehlerLabel.text = e.message ?: "Aktion nicht erlaubt."
+        } catch (e: IllegalStateException) {
+            fehlerLabel.text = e.message ?: "Kein Spiel gestartet."
+        }
     }
 
     /**

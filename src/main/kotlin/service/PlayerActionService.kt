@@ -414,6 +414,7 @@ class PlayerActionService(
             refreshHandCardViews()
             refreshLiteratureCards()
             refreshAfterActionPointsChanged()
+            refreshAfterKonkurrenzAusbremsen()
         }
     }
 

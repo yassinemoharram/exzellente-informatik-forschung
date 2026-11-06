@@ -155,7 +155,7 @@ class AdvanceResearchTest {
         rootService.playerActionService.advanceResearch(handCard)
 
         assertEquals(6, game.centralLiterature.size)
-        assertFalse(game.centralLiterature.contains(oldCards[0]))
+        assertFalse(game.centralLiterature.any { it === oldCards[0] })
         assertSame(oldCards[1], game.centralLiterature[0])
         assertSame(newCard, game.centralLiterature.last())
     }
