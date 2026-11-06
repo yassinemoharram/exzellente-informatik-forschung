@@ -472,6 +472,13 @@ class HelloScene(
     // Update the GUI when the active faculty changes.
     override fun refreshAfterTurnChanged() {
         val game = rootService.currentGame ?: return
+
+        // Literaturauswahl beim Spielerwechsel zurücksetzen
+        selectedLiteratureIndex = null
+        literatureCardview.forEach {
+            it.posY = LITERATURE_CARD_Y.toDouble()
+        }
+
         setActivePlayer(game.facultyAtTurn)
         updateActionPoints()
     }
