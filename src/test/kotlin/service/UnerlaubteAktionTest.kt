@@ -84,4 +84,40 @@ class UnerlaubteAktionTest {
         assertEquals(1, faculty.handCards.size)
         assertSame(card, faculty.handCards[0])
     }
+
+
+    @Test
+    fun testDiscardCardNotInHand() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        val faculty = Faculty("Spieler 1")
+        faculty.resetActionPoints()
+
+        game.faculties.add(faculty)
+        rootService.currentGame = game
+
+        val card = ResearchCard(
+            ResearchArea.AI,
+            ResearchTopic.ACE
+        )
+
+        // Die Karte befindet sich nicht auf der Hand.
+        assertTrue(faculty.handCards.isEmpty())
+
+        // Die Aktion muss abgelehnt werden.
+        val exception = assertFailsWith<IllegalArgumentException> {
+            rootService.playerActionService.discardCard(card)
+        }
+
+        assertEquals(
+            "Diese Karte befindet sich nicht auf deiner Hand.",
+            exception.message
+        )
+
+        // Der Spielzustand bleibt unverändert.
+        assertTrue(faculty.handCards.isEmpty())
+        assertTrue(game.discardStack.isEmpty())
+        assertEquals(2, faculty.actionPoints)
+    }
+
 }
