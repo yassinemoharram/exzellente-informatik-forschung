@@ -186,6 +186,12 @@ class ActionPanel(
         onKartenPublizierenRequested?.invoke()
     }
 
+    /** Entfernt eine alte Meldung und startet die Bereichsauswahl in der Szene. */
+    private fun startePublizieren() {
+        fehlerLabel.text = ""
+        onKartenPublizierenRequested?.invoke()
+    }
+
 
 
     /**
