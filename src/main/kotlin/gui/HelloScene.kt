@@ -1,5 +1,6 @@
 package gui
 
+import entity.FacultyGame
 import entity.Faculty
 import entity.ResearchArea
 import entity.ResearchCard
@@ -199,6 +200,11 @@ class HelloScene(
             endTurn()
         }
     }
+    /**
+     * HelloScene calls this when the game ends
+     * SopraApplication sets it to show the final scores
+     * It is null until SopraApplication connects it
+     */
 
     /**
      * Updates the visible discard card on the game board.
@@ -234,13 +240,20 @@ class HelloScene(
 
 
 
+    var onGameEnded: ((FacultyGame) -> Unit)? = null
     /**
      * Ends the current player's turn through GameService.
      * Displays an error if the player still has action points.
      */
     private fun endTurn() {
         try {
-            rootService.gameService.endTurn()
+            val gameEnded = rootService.gameService.endTurn()
+            if (gameEnded) {
+                rootService.currentGame?.let{game ->
+                    onGameEnded?.invoke(game)
+                }
+            }
+
         } catch (e: IllegalArgumentException) {
             actionPanel.meldeFehler(
                 e.message ?: "Zug kann nicht beendet werden."
