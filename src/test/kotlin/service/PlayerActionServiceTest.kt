@@ -65,6 +65,56 @@ class PlayerActionServiceTest {
         assertTrue(rootService.actionLogService.getEntries().isEmpty())
     }
 
+    /** Mit nur einer Karte kann nicht publiziert werden. */
+    @Test
+    fun publishWithOnlyOneCardDoesNotChangeGameState() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        val faculty = Faculty("Spieler 1")
+        faculty.actionPoints = 2
+        val card = ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
+        faculty.addResearch(card)
+        game.faculties.add(faculty)
+        rootService.currentGame = game
+
+        rootService.playerActionService.kartePubliziueren(ResearchArea.AI)
+
+        assertEquals(2, faculty.actionPoints)
+        assertEquals(listOf(card), faculty.researchActivity.getValue(ResearchArea.AI))
+        assertTrue(faculty.publications.isEmpty())
+        assertEquals(0, faculty.researchPoints)
+        assertTrue(rootService.actionLogService.getEntries().isEmpty())
+    }
+
+    /** Karten mit einem anderen Suit zählen nicht für die Mindestanzahl und werden nicht publiziert. */
+    @Test
+    fun publishRequiresTwoCardsOfSelectedSuit() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        val faculty = Faculty("Spieler 1")
+        faculty.actionPoints = 2
+        val firstAiCard = ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
+        val otherSuitCard = ResearchCard(ResearchArea.IT_SECURITY, ResearchTopic.TWO)
+        faculty.researchActivity.getValue(ResearchArea.AI).push(firstAiCard)
+        faculty.researchActivity.getValue(ResearchArea.AI).push(otherSuitCard)
+        game.faculties.add(faculty)
+        rootService.currentGame = game
+
+        rootService.playerActionService.kartePubliziueren(ResearchArea.AI)
+
+        assertEquals(2, faculty.actionPoints)
+        assertTrue(faculty.publications.isEmpty())
+
+        val secondAiCard = ResearchCard(ResearchArea.AI, ResearchTopic.THREE)
+        faculty.researchActivity.getValue(ResearchArea.AI).push(secondAiCard)
+        rootService.playerActionService.kartePubliziueren(ResearchArea.AI)
+
+        assertEquals(0, faculty.actionPoints)
+        assertEquals(listOf(firstAiCard, secondAiCard), faculty.publications)
+        assertEquals(listOf(otherSuitCard), faculty.researchActivity.getValue(ResearchArea.AI))
+        assertEquals(4, faculty.researchPoints)
+    }
+
     /** Prüft die Punktestufen für Publikationen einschließlich des Erstpublikationsbonus. */
     @Test
     fun publishAwardsPointsBasedOnPublishedCardCount() {
