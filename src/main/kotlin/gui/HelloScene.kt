@@ -19,6 +19,7 @@ import tools.aqua.bgw.visual.ImageVisual
 import tools.aqua.bgw.core.Color
 import tools.aqua.bgw.components.layoutviews.Pane
 import tools.aqua.bgw.components.ComponentView
+import tools.aqua.bgw.animation.DelayAnimation
 
 /**
  * The game scene: central literature, the player areas and the hand cards.
@@ -89,6 +90,13 @@ class HelloScene(
 
     /** The card pictures of the ACTIVE player's hand. */
     private val handCardViews = mutableListOf<CardView>()
+
+    //um die Handkarten beim Spielerwechsel zu verstecken
+    private var handkartenSichtbar = true
+
+    //verhindert, dass mehrere Spielerwechsel gleichzeitig starten
+    private var spielerwechselLaeuft = false
+
     //Die 2 gezogenen Karten für Strategie anpassen
     private val strategieKartenViews = mutableListOf<CardView>()
 
@@ -156,32 +164,42 @@ class HelloScene(
         alignment = Alignment.CENTER
     )
 
-    // Button to end the current player's turn
-    private val endTurnButton = Button(
-        posX = 1650,
-        posY = 900,
-        width = 220,
-        height = 60,
-        text = "Zug beenden",
-        font = Font(size = 22)
+    //zeigt welcher Spieler als Nächstes dran ist
+    private val bereitHinweis = Label(
+        posX = 610,
+        posY = 260,
+        width = 700,
+        height = 90,
+        text = "",
+        font = Font(size = 32, Color(0xFFFFFF)),
+        alignment = Alignment.CENTER
     ).apply {
-        onMouseClicked = {
-            endTurn()
-        }
+        isVisible = false
     }
 
-    /**
-     * Ends the current player's turn through GameService.
-     * Displays an error if the player still has action points.
-     */
-    private fun endTurn() {
-        try {
-            rootService.gameService.endTurn()
-        } catch (e: IllegalArgumentException) {
-            actionPanel.meldeFehler(
-                e.message ?: "Zug kann nicht beendet werden."
-            )
-        }
+    //kleiner Hinweis zum Bereit-Button
+    private val bereitErklaerung = Label(
+        posX = 610,
+        posY = 355,
+        width = 700,
+        height = 35,
+        text = "Klicke auf Bereit, um deine Handkarten zu sehen.",
+        font = Font(21, Color(0xFFFFFF)),
+        alignment = Alignment.CENTER
+    ).apply {
+        isVisible = false
+    }
+
+    //Breit-knopf damit der neue Spieler bestätigt das er da ist
+    private val bereitButton = Button(
+        posX = 700,
+        posY = 480,
+        width = 520,
+        height = 160,
+        text = "Bereit",
+        font = Font(size = 52)
+    ).apply {
+        isVisible = false
     }
 
     /**
@@ -190,6 +208,63 @@ class HelloScene(
     private fun updateActionPoints() {
         val remainingAP = rootService.gameService.getRemainingActionPoints()
         actionPointsLabel.text = "Aktionspunkte: $remainingAP/2"
+    }
+
+    /**
+     * Wechselt nach 5 Sekunden automatisch zum nächsten Spieler.
+     */
+    private fun starteAutomatischenSpielerwechsel() {
+
+        //nicht 2 gleichzeitig starten
+        if (spielerwechselLaeuft) return
+        spielerwechselLaeuft = true
+
+        //keine Aktionen mehr erlauben
+        actionPanel.pane.isVisible = false
+        aktionenButton.isDisabled = true
+        bereitButton.isVisible = false
+
+        //Karten bleiben noch 3 Sekunden sichtbar
+        bereitHinweis.text = "0 AP - Nächster Spieler"
+        bereitHinweis.isVisible = true
+        bereitHinweis.toFront()
+
+        //Während der Wartezeit keine Klicks erlauben
+        lock()
+
+        //Erste Pause (3 Sekunden)
+        val erstePause = DelayAnimation(3000)
+
+        erstePause.onFinished = {
+
+            //Jetzt die Handkarten verstecken
+            handkartenSichtbar = false
+            refreshHandCardViews()
+
+            bereitHinweis.text = "Nächster Spieler"
+            bereitHinweis.toFront()
+
+            //Zweite Pause(2 Sekunden)
+            val zweitePause = DelayAnimation(2000)
+
+            zweitePause.onFinished = {
+
+                //Jetzt wirklich zum nächsten Spieler wechseln
+                val spielBeendet = rootService.gameService.finishTurn()
+
+                if (spielBeendet) {
+                    bereitHinweis.text = "Spiel beendet"
+                    bereitButton.isVisible = false
+                }
+
+                spielerwechselLaeuft = false
+                unlock()
+            }
+
+            playAnimation(zweitePause)
+        }
+
+        playAnimation(erstePause)
     }
 
 
@@ -313,6 +388,11 @@ class HelloScene(
         handCardViews.clear()
         selectedHandCard=null
 
+        //keine Handkarten anzeigen, solange der Spieler noch nciht auf bereit geclickt hat
+        if (!handkartenSichtbar) {
+            return
+        }
+
         val handCards=faculties.getOrNull(activeIndex)?.handCards ?: emptyList()
 
         /** x of the first card, so that the hand is centered. */
@@ -385,6 +465,9 @@ class HelloScene(
 
         activeIndex = 0
 
+        //beim Spielstart darf Spieler 1 seine Karten sehen
+        handkartenSichtbar = true
+
         names.forEachIndexed { index, _ ->
 
             //Den echten Spieler aus dem vorbereiteten Spiel nehmen
@@ -450,8 +533,30 @@ class HelloScene(
     // Update the GUI when the active faculty changes.
     override fun refreshAfterTurnChanged() {
         val game = rootService.currentGame ?: return
+
+        //beim Spielerwechsel Handkarten verstecken
+        handkartenSichtbar = false
+
         setActivePlayer(game.facultyAtTurn)
         updateActionPoints()
+
+        //keine Aktionen mehr(während des Spielerwechsels )
+        actionPanel.pane.isVisible = false
+        aktionenButton.isDisabled = true
+
+        //Den nächsten Spieler anzeigen
+        bereitHinweis.text =
+            "${game.faculties[game.facultyAtTurn].name}, bist du bereit?"
+
+        bereitHinweis.isVisible = true
+        bereitButton.isVisible = true
+        bereitErklaerung.isVisible = true
+
+        //hinweis und Bereit-Button vor den Karten anzeigen
+        bereitHinweis.toFront()
+        bereitButton.toFront()
+        bereitErklaerung.toFront()
+
     }
 
 
@@ -460,6 +565,13 @@ class HelloScene(
      */
     override fun refreshAfterActionPointsChanged() {
         updateActionPoints()
+
+        //bei 0 AP automatisch den Spielerwechsel starten
+        if (rootService.gameService.getRemainingActionPoints() == 0 &&
+            !rootService.gameService.isGameFinished()
+        ) {
+            starteAutomatischenSpielerwechsel()
+        }
     }
 
     /** Updates all research stacks after Konkurrenz ausbremsen. */
@@ -596,9 +708,6 @@ class HelloScene(
         // Display the current player's action points
         addComponents(actionPointsLabel)
 
-        // Display the end turn button
-        addComponents(endTurnButton)
-
         // The middle row with test cards (not part of US-7)
         refreshLiteratureCards()
 
@@ -615,6 +724,24 @@ class HelloScene(
         )
 
         addComponents(konkurrenzDialog)
+
+        //Bereit-Knopf zum Spielfeld hinzufügen
+        addComponents(bereitHinweis, bereitErklaerung, bereitButton)
+
+        //Wenn der neue Spieler bereit ist
+        bereitButton.onMouseClicked = {
+            //Handkarten wieder anzeigen
+            handkartenSichtbar = true
+            refreshHandCardViews()
+
+            //Bereit-Knopf ausblenden
+            bereitHinweis.isVisible = false
+            bereitErklaerung.isVisible = false
+            bereitButton.isVisible = false
+
+            //Aktionen wieder erlauben
+            aktionenButton.isDisabled = false
+        }
 
         actionPanel.onKonkurrenzAusbremsenRequested = {
             startKonkurrenzSelection()
