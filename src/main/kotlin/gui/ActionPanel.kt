@@ -1,3 +1,4 @@
+
 package gui
 
 import service.Refreshable
@@ -11,25 +12,26 @@ import tools.aqua.bgw.visual.ColorVisual
 import entity.ResearchCard
 
 /**
- * Zeigt das grüne Aktionsmenü links neben dem Spieler an
- *hier kann der Spieler auswählen, was er in seinem Zug machen möchte
+ * Zeigt das grüne Aktionsmenü links neben dem Spieler an.
+ * Hier kann der Spieler auswählen, was er in seinem Zug machen möchte.
  */
 class ActionPanel(
     private val rootService: RootService,
     private val getSelectedCard: () -> ResearchCard?,
-    private val zeigeStrategieKarten: (List<ResearchCard>) -> Unit
+    private val zeigeStrategieKarten: (List<ResearchCard>) -> Unit,
+    private val getSelectedLiteratureIndex: () -> Int?
 ) : Refreshable {
 
-    //Panel für das Menü
+    // Panel für das Aktionsmenü
     val pane = Pane<UIComponent>(
         posX = 25,
         posY = 690,
         width = 390,
         height = 330,
-        visual = ColorVisual(255, 255, 255,50)
+        visual = ColorVisual(255, 255, 255, 50)
     )
 
-    //Erste Aktion: 1) Neue Ideen gewinnen 1AP
+    // 1) Neue Ideen gewinnen (1 AP)
     private val neueIdeenButton = Button(
         posX = 10,
         posY = 10,
@@ -37,15 +39,14 @@ class ActionPanel(
         height = 65,
         text = "Neue Ideen gewinnen (1 AP)",
         font = Font(14),
-        isWrapText = true //falls der Text zu lang ist, wird er automatisch in die nächste Zeile umgebrochen
+        isWrapText = true
     ).apply {
-        //beim klicken =>Methode aufrufen
         onMouseClicked = {
             neueIdeenGewinnen()
         }
     }
 
-
+    // 2) Konkurrenz ausbremsen (2 AP)
     private val konkurrenzButton = Button(
         posX = 195,
         posY = 10,
@@ -60,8 +61,7 @@ class ActionPanel(
         }
     }
 
-
-    //3) Strategie anpassen (1 AP)
+    // 3) Strategie anpassen (1 AP)
     private val button3 = Button(
         posX = 10,
         posY = 90,
@@ -75,7 +75,6 @@ class ActionPanel(
             strategieAnpassen()
         }
     }
-
 
     // 4) Forschung vorantreiben (1 AP)
     private val button4 = Button(
@@ -92,6 +91,7 @@ class ActionPanel(
         }
     }
 
+    // 5) Noch nicht implementiert
     private val button5 = Button(
         posX = 10,
         posY = 170,
@@ -102,17 +102,22 @@ class ActionPanel(
         isDisabled = true
     }
 
+    // 6) Literatur nutzen (2 AP)
     private val button6 = Button(
         posX = 195,
         posY = 170,
         width = 175,
         height = 65,
-        text = "Noch frei"
+        text = "Literatur nutzen (2 AP)",
+        font = Font(14),
+        isWrapText = true
     ).apply {
-        isDisabled = true
+        onMouseClicked = {
+            literaturNutzen()
+        }
     }
 
-    //warnungen, wenn der Spieler nicht genug AP hat oder sonstiges( am Anfang ist kein text)
+    // Anzeige von Hinweisen und Fehlermeldungen
     private val fehlerLabel = Label(
         posX = 10,
         posY = 250,
@@ -124,14 +129,13 @@ class ActionPanel(
     )
 
     /**
-     * Notifies HelloScene when the player requests
-     * the Konkurrenz ausbremsen action.
+     * Benachrichtigt HelloScene, wenn der Spieler
+     * die Aktion "Konkurrenz ausbremsen" auswählt.
      */
     var onKonkurrenzAusbremsenRequested: (() -> Unit)? = null
 
-
     init {
-        // 6 Knöpfe + FehlerText auf unsere grüne Hauptfläche
+        // Sechs Buttons und Fehleranzeige zum Panel hinzufügen
         pane.addAll(
             neueIdeenButton,
             konkurrenzButton,
@@ -142,70 +146,70 @@ class ActionPanel(
             fehlerLabel
         )
 
-        //Panel vertekt im Knopf
+        // Panel ist am Anfang ausgeblendet
         pane.isVisible = false
 
-        // Das Panel bekommt Meldungen vom Service um Fehlermeldungen richtig zu schicken
+        // Für Fehlermeldungen vom Service registrieren
         rootService.addRefreshable(this)
     }
 
     /**
-     *wird ausgeführt, wenn man auf den ersten Button klickt
+     * Führt die Aktion "Neue Ideen gewinnen" aus.
      */
     fun neueIdeenGewinnen() {
-        //alte Fehlermeldungen weg
         fehlerLabel.text = ""
 
-        //die eigentliche Aktion macht der Service
         rootService.playerActionService.neueIdeenGewinnen()
     }
+
     /**
-     * Starts the Konkurrenz ausbremsen action.
-     * The player must select an opponent and a research area.
+     * Startet die Aktion "Konkurrenz ausbremsen".
+     * Der Spieler muss einen Gegner und
+     * einen Forschungsbereich auswählen.
      */
     private fun konkurrenzAusbremsen() {
         fehlerLabel.text = ""
-        onKonkurrenzAusbremsenRequested?.invoke()
 
+        onKonkurrenzAusbremsenRequested?.invoke()
     }
 
-
-
     /**
-     * Startet Strategie anpassen mit der ausgewählten Handkarte
+     * Startet "Strategie anpassen" mit einer ausgewählten Handkarte.
      */
     fun strategieAnpassen(): List<ResearchCard>? {
-        //alte Fehlermeldung entfernen
         fehlerLabel.text = ""
 
-        //ausgewählte Handkarte aus HelloScene holen
+        // Ausgewählte Handkarte aus HelloScene holen
         val handkarte = getSelectedCard()
 
-        //prüfen, ob der Spieler eine Karte ausgewählt hat
         if (handkarte == null) {
-            fehlerLabel.text = "Bitte wähle eine Handkarte aus und drücke dann auf Strategie anpassen."
+            fehlerLabel.text =
+                "Bitte wähle eine Handkarte aus und drücke dann auf Strategie anpassen."
             return null
         }
 
-        //handkarte abwerfen und 2 neue Karten ziehen
-        val karten = rootService.playerActionService.starteStrategieAnpassen(handkarte)
+        // Handkarte abwerfen und zwei neue Karten ziehen
+        val karten =
+            rootService.playerActionService.starteStrategieAnpassen(handkarte)
 
         if (karten != null) {
             zeigeStrategieKarten(karten)
-            fehlerLabel.text = "Wähle jetzt eine der beiden Karten zum *ABWERFEN* aus."
+
+            fehlerLabel.text =
+                "Wähle jetzt eine der beiden Karten zum ABWERFEN aus."
         }
 
         return karten
     }
 
     /**
-     * Führt die Aktion Forschung vorantreiben mit einer
-     * ausgewählten Handkarte aus.
+     * Führt die Aktion "Forschung vorantreiben"
+     * mit einer ausgewählten Handkarte aus.
      */
     fun forschungVorantreiben() {
         fehlerLabel.text = ""
 
-        // Ausgewählte Karte aus HelloScene holen
+        // Ausgewählte Handkarte aus HelloScene holen
         val handkarte = getSelectedCard()
 
         if (handkarte == null) {
@@ -216,11 +220,57 @@ class ActionPanel(
         // Spiellogik aus US-5 aufrufen
         try {
             rootService.playerActionService.advanceResearch(handkarte)
-            fehlerLabel.text = "Forschung erfolgreich vorangetrieben."
+
+            fehlerLabel.text =
+                "Forschung erfolgreich vorangetrieben."
+
         } catch (e: IllegalArgumentException) {
-            fehlerLabel.text = e.message ?: "Aktion nicht erlaubt."
+            fehlerLabel.text =
+                e.message ?: "Aktion nicht erlaubt."
+
         } catch (e: IllegalStateException) {
-            fehlerLabel.text = e.message ?: "Kein Spiel gestartet."
+            fehlerLabel.text =
+                e.message ?: "Kein Spiel gestartet."
+        }
+    }
+
+    /**
+     * Führt die Aktion "Literatur nutzen" mit der ausgewählten
+     * Karte aus der zentralen Literatur aus.
+     */
+    fun literaturNutzen() {
+        fehlerLabel.text = ""
+
+        // Ausgewählte Karte aus der zentralen Literatur holen
+        val index = getSelectedLiteratureIndex()
+
+        if (index == null) {
+            fehlerLabel.text =
+                "Bitte wähle zuerst eine Karte aus der zentralen Literatur aus."
+            return
+        }
+
+        // Während Strategie anpassen ist keine andere Aktion erlaubt
+        if (rootService.playerActionService.istStrategieAnpassenAktiv()) {
+            fehlerLabel.text =
+                "Bitte zuerst Strategie anpassen beenden."
+            return
+        }
+
+        // Spiellogik aus US-13 aufrufen
+        try {
+            rootService.playerActionService.useLiterature(index)
+
+            fehlerLabel.text =
+                "Literatur erfolgreich genutzt."
+
+        } catch (e: IllegalArgumentException) {
+            fehlerLabel.text =
+                e.message ?: "Aktion nicht erlaubt."
+
+        } catch (e: IllegalStateException) {
+            fehlerLabel.text =
+                e.message ?: "Kein Spiel gestartet."
         }
     }
 
@@ -232,9 +282,11 @@ class ActionPanel(
     }
 
     /**
-     *Zeigt eine Fehlermeldung im Panel an(aus dem Refreshable Interface)
+     * Zeigt eine Fehlermeldung an und öffnet das Aktionsmenü,
+     * damit der Spieler den Fehler sehen kann.
      */
     override fun meldeFehler(message: String) {
         fehlerLabel.text = message
+        pane.isVisible = true
     }
 }
