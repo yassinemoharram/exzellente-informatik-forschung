@@ -153,6 +153,55 @@ class HelloScene(
             actionPanel.pane.isVisible = !actionPanel.pane.isVisible
         }
     }
+    // NEU: Protokollfeld
+    private val protokollPanel = Pane<ComponentView>(
+        posX = 25,
+        posY = 285,
+        width = 460,
+        height = 320
+    ).apply {
+        visual = ColorVisual(235, 245, 225)
+        isVisible = false
+    }
+
+    private val protokollTitel = Label(
+        posX = 15,
+        posY = 10,
+        width = 430,
+        height = 40,
+        text = "Spielprotokoll",
+        font = Font(22),
+        alignment = Alignment.CENTER
+    )
+
+    private val protokollText = Label(
+        posX = 15,
+        posY = 55,
+        width = 430,
+        height = 250,
+        text = "Noch keine Aktionen vorhanden.",
+        font = Font(15),
+        isWrapText = true,
+        alignment = Alignment.TOP_LEFT
+    )
+
+    private val protokollButton = Button(
+        posX = 210,
+        posY = 620,
+        width = 175,
+        height = 60,
+        text = "Protokoll",
+        font = Font(20)
+    ).apply {
+        onMouseClicked = {
+            protokollPanel.isVisible = !protokollPanel.isVisible
+
+            if (protokollPanel.isVisible) {
+                aktualisiereProtokoll()
+            }
+        }
+    }
+
     // Displays the remaining action points of the current player
     private val actionPointsLabel = Label(
         posX = 1620,
@@ -185,6 +234,7 @@ class HelloScene(
         font = Font(size = 22, color = Color.WHITE),
         alignment = Alignment.CENTER
     )
+
 
     // Button to end the current player's turn
     private val endTurnButton = Button(
@@ -530,7 +580,29 @@ class HelloScene(
         /**Show the hand of the new active player.*/
         refreshHandCardViews()
     }
+    /**
+     * Zeigt die letzten acht Aktionen im Protokollfeld.
+     */
+    private fun aktualisiereProtokoll() {
+        val eintraege = rootService.actionLogService.getEntries()
 
+        protokollText.text = if (eintraege.isEmpty()) {
+            "Noch keine Aktionen vorhanden."
+        } else {
+            eintraege.takeLast(8)
+                .mapIndexed { index, eintrag ->
+                    "${eintraege.size - minOf(eintraege.size, 8) + index + 1}. $eintrag"
+                }
+                .joinToString("\n")
+        }
+    }
+
+    /**
+     * Aktualisiert das Protokoll nach jeder neuen Aktion.
+     */
+    override fun refreshAfterLogEntry() {
+        aktualisiereProtokoll()
+    }
     // Update the GUI when the active faculty changes.
     override fun refreshAfterTurnChanged() {
         val game = rootService.currentGame ?: return
@@ -714,6 +786,18 @@ class HelloScene(
         //Aktionsmenü und Knopf auf dem Spielfeld anzeigen
         addComponents(actionPanel.pane)
         addComponents(aktionenButton)
+        // Protokollfeld vorbereiten
+        protokollPanel.addAll(
+            protokollTitel,
+            protokollText
+        )
+
+        // Protokollfeld und Button auf dem Spielfeld anzeigen
+        addComponents(protokollPanel)
+        addComponents(protokollButton)
+
+        // Vorhandene Einträge anzeigen
+        aktualisiereProtokoll()
 
         konkurrenzDialog.addAll(
             konkurrenzMessage,
@@ -727,6 +811,7 @@ class HelloScene(
             startKonkurrenzSelection()
         }
 
+        rootService.addRefreshable(this)
 
 
     }

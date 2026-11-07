@@ -56,10 +56,14 @@ class PlayerActionService(
         faculty.addResearch(card)
         faculty.actionPoints -= 2
 
+        // Aktion im Spielprotokoll speichern
+        rootService.actionLogService.addEntry(
+            "${faculty.name} hat Literatur genutzt (2 AP)."
+        )
+
         onAllRefreshables {
             refreshLiteratureCards()
             refreshAfterActionPointsChanged()
-            refreshAfterKonkurrenzAusbremsen()
         }
     }
 
