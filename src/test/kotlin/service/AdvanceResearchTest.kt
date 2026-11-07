@@ -1,4 +1,5 @@
 
+
 package service
 
 import entity.Faculty
@@ -109,7 +110,6 @@ class AdvanceResearchTest {
         }
     }
 
-
     @Test
     fun testCentralLiteratureGetsNewCard() {
         val rootService = RootService()
@@ -117,8 +117,14 @@ class AdvanceResearchTest {
         val faculty = Faculty("Spieler 1")
         faculty.resetActionPoints()
 
-        val handCard = ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
-        val newCard = ResearchCard(ResearchArea.SE, ResearchTopic.TWO)
+        val handCard = ResearchCard(
+            ResearchArea.AI,
+            ResearchTopic.ACE
+        )
+        val newCard = ResearchCard(
+            ResearchArea.SE,
+            ResearchTopic.TWO
+        )
 
         faculty.handCards.add(handCard)
         game.faculties.add(faculty)
@@ -139,7 +145,10 @@ class AdvanceResearchTest {
         val faculty = Faculty("Spieler 1")
         faculty.resetActionPoints()
 
-        val handCard = ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
+        val handCard = ResearchCard(
+            ResearchArea.AI,
+            ResearchTopic.ACE
+        )
         faculty.handCards.add(handCard)
         game.faculties.add(faculty)
 
@@ -148,15 +157,25 @@ class AdvanceResearchTest {
         }
         game.centralLiterature.addAll(oldCards)
 
-        val newCard = ResearchCard(ResearchArea.SE, ResearchTopic.THREE)
+        val newCard = ResearchCard(
+            ResearchArea.SE,
+            ResearchTopic.THREE
+        )
         game.drawStack.push(newCard)
         rootService.currentGame = game
 
         rootService.playerActionService.advanceResearch(handCard)
 
+        // Die zentrale Literatur enthält weiterhin maximal sechs Karten.
         assertEquals(6, game.centralLiterature.size)
-        assertFalse(game.centralLiterature.contains(oldCards[0]))
+
+        // Das ursprüngliche erste Kartenobjekt wurde entfernt.
+        assertFalse(game.centralLiterature.any { it === oldCards[0] })
+
+        // Die bisherige zweite Karte ist jetzt die erste.
         assertSame(oldCards[1], game.centralLiterature[0])
+
+        // Die neue Karte wurde am Ende eingefügt.
         assertSame(newCard, game.centralLiterature.last())
     }
 
@@ -167,7 +186,10 @@ class AdvanceResearchTest {
         val faculty = Faculty("Spieler 1")
         faculty.resetActionPoints()
 
-        val card = ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
+        val card = ResearchCard(
+            ResearchArea.AI,
+            ResearchTopic.ACE
+        )
         faculty.handCards.add(card)
         game.faculties.add(faculty)
         rootService.currentGame = game
@@ -180,7 +202,6 @@ class AdvanceResearchTest {
         assertTrue(entries[0].contains("Spieler 1"))
         assertTrue(entries[0].contains("Forschung vorangetrieben"))
     }
-
 
     @Test
     fun testLastDrawCardStartsEndgame() {
@@ -196,7 +217,10 @@ class AdvanceResearchTest {
 
         game.faculties.addAll(listOf(faculty1, faculty2))
 
-        val lastCard = ResearchCard(ResearchArea.SE, ResearchTopic.TWO)
+        val lastCard = ResearchCard(
+            ResearchArea.SE,
+            ResearchTopic.TWO
+        )
         game.drawStack.push(lastCard)
         rootService.currentGame = game
 
@@ -204,10 +228,13 @@ class AdvanceResearchTest {
             faculty1.handCards.first()
         )
 
+        // Die letzte Karte wurde gezogen.
         assertTrue(game.drawStack.isEmpty())
+
+        // Sie wurde der zentralen Literatur hinzugefügt.
         assertSame(lastCard, game.centralLiterature.last())
-        assertEquals(2, game.endgameTurnsLeft)
+
+        // Bei zwei Spielern bleibt nur ein weiterer Zug.
+        assertEquals(1, game.endgameTurnsLeft)
     }
-
-
 }

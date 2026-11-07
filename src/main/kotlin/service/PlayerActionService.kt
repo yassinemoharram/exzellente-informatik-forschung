@@ -220,16 +220,16 @@ class PlayerActionService(
         faculty.handCards.remove(card)
         faculty.addResearch(card)
 
-        // Zentrale Literatur mit einer Karte ergänzen.
+        // Zentrale Literatur mit einer Karte vom Nachziehstapel ergänzen.
         if (game.drawStack.isNotEmpty()) {
             val newCard = game.drawStack.pop()
 
             // Endphase starten, wenn die letzte Karte gezogen wurde.
             if (game.drawStack.isEmpty() && game.endgameTurnsLeft == -1) {
-                game.endgameTurnsLeft = game.faculties.size
+                game.endgameTurnsLeft = game.faculties.size - 1
             }
 
-            // Maximal 6 Karten: älteste Karte entfernen.
+            // Maximal 6 Karten: älteste Karte zuerst entfernen.
             if (game.centralLiterature.size >= 6) {
                 game.centralLiterature.removeAt(0)
             }
@@ -250,6 +250,7 @@ class PlayerActionService(
             refreshHandCardViews()
             refreshLiteratureCards()
             refreshAfterActionPointsChanged()
+            refreshAfterKonkurrenzAusbremsen()
         }
     }
 
