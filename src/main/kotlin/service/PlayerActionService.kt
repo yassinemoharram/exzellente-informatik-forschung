@@ -390,7 +390,7 @@ class PlayerActionService(
 
             // Endphase starten, wenn die letzte Karte gezogen wurde.
             if (game.drawStack.isEmpty() && game.endgameTurnsLeft == -1) {
-                game.endgameTurnsLeft = game.faculties.size
+                game.endgameTurnsLeft = game.faculties.size - 1
             }
 
             // Maximal 6 Karten: älteste Karte zuerst entfernen.
