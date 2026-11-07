@@ -206,7 +206,7 @@ class AdvanceResearchTest {
 
         assertTrue(game.drawStack.isEmpty())
         assertSame(lastCard, game.centralLiterature.last())
-        assertEquals(2, game.endgameTurnsLeft)
+        assertEquals(1, game.endgameTurnsLeft)
     }
 
 
