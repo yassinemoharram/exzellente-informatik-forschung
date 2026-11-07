@@ -279,6 +279,7 @@ class HelloScene(
         font = Font(size = 52)
     ).apply {
         isVisible = false
+    }
     /**
      * Updates the visible discard card on the game board.
      * Displays the new card before removing the previous one
