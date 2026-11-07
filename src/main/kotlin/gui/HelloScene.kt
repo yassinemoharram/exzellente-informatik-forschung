@@ -1,10 +1,8 @@
 package gui
 
 import entity.Faculty
-import entity.FacultyGame
 import entity.ResearchArea
 import entity.ResearchCard
-import entity.ResearchTopic
 import service.Refreshable
 import service.RootService
 import tools.aqua.bgw.components.container.Area
@@ -75,6 +73,10 @@ class HelloScene(
 
     /** Things that are drawn on the screen */
     private val cardImageLoader =CardImageLoader()
+    /** Displays the draw and discard stacks. */
+    private val stackView = StackView(rootService, cardImageLoader)
+    /** Currently displayed discard card on the game board. */
+    private var displayedDiscardCard: CardView? = null
 
     private val centralLiteratureLabel =Label(
         width =LABEL_WIDTH,
@@ -87,6 +89,11 @@ class HelloScene(
     )
 
     private val literatureCardview =mutableListOf<CardView>()
+    /**
+     * Index der ausgewählten Karte aus der zentralen Literatur.
+     * null bedeutet, dass keine Karte ausgewählt ist.
+     */
+    private var selectedLiteratureIndex: Int? = null
 
     /** The card pictures of the ACTIVE player's hand. */
     private val handCardViews = mutableListOf<CardView>()
@@ -132,7 +139,8 @@ class HelloScene(
     private val actionPanel = ActionPanel(
         rootService,
         { selectedCard },
-        { karten -> zeigeStrategieKarten(karten) }
+        { karten -> zeigeStrategieKarten(karten) },
+        { selectedLiteratureIndex }
     )
 
     // True while the player is selecting a target for Konkurrenz ausbremsen.
@@ -153,6 +161,55 @@ class HelloScene(
             actionPanel.pane.isVisible = !actionPanel.pane.isVisible
         }
     }
+    // NEU: Protokollfeld
+    private val protokollPanel = Pane<ComponentView>(
+        posX = 25,
+        posY = 285,
+        width = 460,
+        height = 320
+    ).apply {
+        visual = ColorVisual(235, 245, 225)
+        isVisible = false
+    }
+
+    private val protokollTitel = Label(
+        posX = 15,
+        posY = 10,
+        width = 430,
+        height = 40,
+        text = "Spielprotokoll",
+        font = Font(22),
+        alignment = Alignment.CENTER
+    )
+
+    private val protokollText = Label(
+        posX = 15,
+        posY = 55,
+        width = 430,
+        height = 250,
+        text = "Noch keine Aktionen vorhanden.",
+        font = Font(15),
+        isWrapText = true,
+        alignment = Alignment.TOP_LEFT
+    )
+
+    private val protokollButton = Button(
+        posX = 210,
+        posY = 620,
+        width = 175,
+        height = 60,
+        text = "Protokoll",
+        font = Font(20)
+    ).apply {
+        onMouseClicked = {
+            protokollPanel.isVisible = !protokollPanel.isVisible
+
+            if (protokollPanel.isVisible) {
+                aktualisiereProtokoll()
+            }
+        }
+    }
+
     // Displays the remaining action points of the current player
     private val actionPointsLabel = Label(
         posX = 1620,
@@ -160,7 +217,29 @@ class HelloScene(
         width = 280,
         height = 55,
         text = "Aktionspunkte: 2/2",
-        font = Font(size = 24),
+        font = Font(size = 24, color = Color.WHITE),
+        alignment = Alignment.CENTER
+    )
+
+    /** Label above the draw deck. */
+    private val drawDeckLabel = Label(
+        posX = 1680,
+        posY = 570,
+        width = 160,
+        height = 35,
+        text = "Draw Deck",
+        font = Font(size = 22, color = Color.WHITE),
+        alignment = Alignment.CENTER
+    )
+
+    /** Label above the discard deck. */
+    private val discardDeckLabel = Label(
+        posX = 1470,
+        posY = 570,
+        width = 180,
+        height = 35,
+        text = "Discard Deck",
+        font = Font(size = 22, color = Color.WHITE),
         alignment = Alignment.CENTER
     )
 
@@ -200,6 +279,52 @@ class HelloScene(
         font = Font(size = 52)
     ).apply {
         isVisible = false
+    /**
+     * Updates the visible discard card on the game board.
+     * Displays the new card before removing the previous one
+     * to avoid flickering.
+     */
+    private fun refreshDiscardStackView() {
+
+        // Keep a reference to the previous card view.
+        val oldCardView = displayedDiscardCard
+
+        // Create the new card view.
+        stackView.refreshDiscardStack()
+        val newCardView = stackView.discardCardView
+
+        // Display the new card first.
+        newCardView?.let {
+            addComponents(it)
+        }
+
+        // Remove the previous card view.
+        oldCardView?.let {
+            removeComponents(it)
+        }
+
+        // Save the currently displayed card view.
+        displayedDiscardCard = newCardView
+    }
+
+
+
+
+
+
+
+    /**
+     * Ends the current player's turn through GameService.
+     * Displays an error if the player still has action points.
+     */
+    private fun endTurn() {
+        try {
+            rootService.gameService.endTurn()
+        } catch (e: IllegalArgumentException) {
+            actionPanel.meldeFehler(
+                e.message ?: "Zug kann nicht beendet werden."
+            )
+        }
     }
 
     /**
@@ -283,6 +408,7 @@ class HelloScene(
 
         removeComponents(literatureCardview)
         literatureCardview.clear()
+        selectedLiteratureIndex = null
 
         val totalWidth =
             literatureCards.size * CARD_WIDTH +
@@ -290,7 +416,7 @@ class HelloScene(
 
         var startX = (SCENE_WIDTH - totalWidth) / 2
 
-        for (card in literatureCards) {
+        for ((index, card) in literatureCards.withIndex()) {
             val cardView = CardView(
                 posX =startX,
                 posY =LITERATURE_CARD_Y,
@@ -298,7 +424,22 @@ class HelloScene(
                 height =CARD_HEIGHT,
                 front =cardImageLoader.frontImageFor(card.suit, card.value)
             ).apply {
-                isDraggable= true
+                isDraggable = true
+
+                onMouseClicked = {
+                    if (selectedLiteratureIndex == index) {
+                        // Auswahl aufheben
+                        selectedLiteratureIndex = null
+                        posY = LITERATURE_CARD_Y.toDouble()
+                    } else {
+                        // Vorherige Karte zurücksetzen
+                        literatureCardview.forEach { it.posY = LITERATURE_CARD_Y.toDouble() }
+
+                        // Neue Karte auswählen
+                        selectedLiteratureIndex = index
+                        posY = LITERATURE_CARD_Y.toDouble() - 30.0
+                    }
+                }
             }
 
             literatureCardview.add(cardView)
@@ -441,6 +582,10 @@ class HelloScene(
         //Das vorbereitete Spiel vom Service holen
         val game = rootService.currentGame ?: return
 
+        // Update both stacks when the game starts.
+        stackView.refresh()
+        refreshDiscardStackView()
+
         // Remove areas and players of an earlier game, if there are any.
         playerAreaViews.forEach { it.removeFrom(this) }
         playerAreaViews.clear()
@@ -529,13 +674,42 @@ class HelloScene(
         /**Show the hand of the new active player.*/
         refreshHandCardViews()
     }
+    /**
+     * Zeigt die letzten acht Aktionen im Protokollfeld.
+     */
+    private fun aktualisiereProtokoll() {
+        val eintraege = rootService.actionLogService.getEntries()
 
+        protokollText.text = if (eintraege.isEmpty()) {
+            "Noch keine Aktionen vorhanden."
+        } else {
+            eintraege.takeLast(8)
+                .mapIndexed { index, eintrag ->
+                    "${eintraege.size - minOf(eintraege.size, 8) + index + 1}. $eintrag"
+                }
+                .joinToString("\n")
+        }
+    }
+
+    /**
+     * Aktualisiert das Protokoll nach jeder neuen Aktion.
+     */
+    override fun refreshAfterLogEntry() {
+        aktualisiereProtokoll()
+    }
     // Update the GUI when the active faculty changes.
     override fun refreshAfterTurnChanged() {
         val game = rootService.currentGame ?: return
 
         //beim Spielerwechsel Handkarten verstecken
         handkartenSichtbar = false
+
+
+        // Literaturauswahl beim Spielerwechsel zurücksetzen
+        selectedLiteratureIndex = null
+        literatureCardview.forEach {
+            it.posY = LITERATURE_CARD_Y.toDouble()
+        }
 
         setActivePlayer(game.facultyAtTurn)
         updateActionPoints()
@@ -561,7 +735,8 @@ class HelloScene(
 
 
     /**
-     * Updates the AP display after an action.
+     * Updates the action points and the draw stack
+     * after a player action.
      */
     override fun refreshAfterActionPointsChanged() {
         updateActionPoints()
@@ -572,8 +747,9 @@ class HelloScene(
         ) {
             starteAutomatischenSpielerwechsel()
         }
+        stackView.refresh()
+        refreshDiscardStackView()
     }
-
     /** Updates all research stacks after Konkurrenz ausbremsen. */
     override fun refreshAfterKonkurrenzAusbremsen() {
         playerAreaViews.forEach { it.refresh() }
@@ -634,9 +810,7 @@ class HelloScene(
         area: ResearchArea
     ) {
         konkurrenzMessage.text =
-            "Konkurrenz ausbremsen?\n" +
-                    "${opponent.name} - $area\n" +
-                    "Kosten: 2 AP"
+            "Oberste Karte von $area abwerfen?"
 
         // Show the dialog and temporarily disable the action menu.
         konkurrenzDialog.isVisible = true
@@ -713,9 +887,37 @@ class HelloScene(
 
         addComponents(area)
 
+        // Display the deck labels.
+        addComponents(drawDeckLabel, discardDeckLabel)
+
+        // Add the draw stack layers.
+        addComponents(*stackView.views.toTypedArray())
+
+        // Add the discard stack layers.
+        addComponents(*stackView.discardViews.toTypedArray())
+
+        // Update both stack thicknesses.
+        stackView.refresh()
+
+        // Display the top discarded card.
+        refreshDiscardStackView()
+
+
         //Aktionsmenü und Knopf auf dem Spielfeld anzeigen
         addComponents(actionPanel.pane)
         addComponents(aktionenButton)
+        // Protokollfeld vorbereiten
+        protokollPanel.addAll(
+            protokollTitel,
+            protokollText
+        )
+
+        // Protokollfeld und Button auf dem Spielfeld anzeigen
+        addComponents(protokollPanel)
+        addComponents(protokollButton)
+
+        // Vorhandene Einträge anzeigen
+        aktualisiereProtokoll()
 
         konkurrenzDialog.addAll(
             konkurrenzMessage,
@@ -747,6 +949,7 @@ class HelloScene(
             startKonkurrenzSelection()
         }
 
+        rootService.addRefreshable(this)
 
 
     }
