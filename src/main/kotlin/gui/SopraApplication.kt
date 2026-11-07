@@ -1,9 +1,9 @@
 package gui
 
-import entity.FacultyGame          // US-21
+import service.ScoreService
+import entity.FacultyGame
 import service.BrettVorbereitung
 import service.RootService
-import service.ScoreService        // US-21
 import tools.aqua.bgw.core.BoardGameApplication
 
 /**
@@ -12,10 +12,26 @@ import tools.aqua.bgw.core.BoardGameApplication
 class SopraApplication : BoardGameApplication("SoPra Game") {
 
     val rootService = RootService()
-    private val scoreService = ScoreService()   // US-21
     private val helloScene = HelloScene(rootService)
-    private val resultScene = ResultScene()     // US-21
+    private val resultScene = ResultScene()// US-21
+    private val scoreService = ScoreService()
+    /**
+    private val testPlayer1 = Faculty("Player 1")
+    private val testPlayer2 = Faculty("Player 2")
+    private val testPlayer3 = Faculty("Player 3")
 
+    private val testScores = mapOf(
+        testPlayer1 to 24,
+        testPlayer2 to 17,
+        testPlayer3 to 24
+    )
+    private val titleScene = TitleScene {
+        showMenuScene(resultScene)
+        resultScene.showResult(
+            testScores,
+            listOf(testPlayer1, testPlayer3) // tests a tie
+        )
+    }*/
     private val mainMenuScene = MainMenuScene(rootService) { names ->
         val preparation = BrettVorbereitung()
         preparation.prepareBoard(names)
@@ -31,9 +47,9 @@ class SopraApplication : BoardGameApplication("SoPra Game") {
     private val titleScene = TitleScene {
         showMenuScene(mainMenuScene)
     }
+
     /**
-     * US-21: Calculates the final scores of [game] and shows the result screen.
-     * To be called when the game is over
+     * Result screen caller will be used later
      */
     fun showResults(game: FacultyGame) {
         val scores = scoreService.calculateScores(game)
@@ -41,11 +57,14 @@ class SopraApplication : BoardGameApplication("SoPra Game") {
         showMenuScene(resultScene)
     }
 
+
     init {
         /** The EXIT button of the menu was never wired before */
         mainMenuScene.exitButton.onMouseClicked = { exit() }
         resultScene.exitButton.onMouseClicked = { exit() }   // US-21
-
+        resultScene.newGameButton.onMouseClicked = {
+            showMenuScene(mainMenuScene)
+        }
         /** Once the services notify the GUI (Refreshable in the diagram):*/
         rootService.addRefreshables(helloScene, mainMenuScene)
 
