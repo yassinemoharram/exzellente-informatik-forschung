@@ -1,10 +1,8 @@
 package gui
 
 import entity.Faculty
-import entity.FacultyGame
 import entity.ResearchArea
 import entity.ResearchCard
-import entity.ResearchTopic
 import service.Refreshable
 import service.RootService
 import tools.aqua.bgw.components.container.Area
@@ -74,6 +72,10 @@ class HelloScene(
 
     /** Things that are drawn on the screen */
     private val cardImageLoader =CardImageLoader()
+    /** Displays the draw and discard stacks. */
+    private val stackView = StackView(rootService, cardImageLoader)
+    /** Currently displayed discard card on the game board. */
+    private var displayedDiscardCard: CardView? = null
 
     private val centralLiteratureLabel =Label(
         width =LABEL_WIDTH,
@@ -158,7 +160,29 @@ class HelloScene(
         width = 280,
         height = 55,
         text = "Aktionspunkte: 2/2",
-        font = Font(size = 24),
+        font = Font(size = 24, color = Color.WHITE),
+        alignment = Alignment.CENTER
+    )
+
+    /** Label above the draw deck. */
+    private val drawDeckLabel = Label(
+        posX = 1680,
+        posY = 570,
+        width = 160,
+        height = 35,
+        text = "Draw Deck",
+        font = Font(size = 22, color = Color.WHITE),
+        alignment = Alignment.CENTER
+    )
+
+    /** Label above the discard deck. */
+    private val discardDeckLabel = Label(
+        posX = 1470,
+        posY = 570,
+        width = 180,
+        height = 35,
+        text = "Discard Deck",
+        font = Font(size = 22, color = Color.WHITE),
         alignment = Alignment.CENTER
     )
 
@@ -175,6 +199,40 @@ class HelloScene(
             endTurn()
         }
     }
+
+    /**
+     * Updates the visible discard card on the game board.
+     * Displays the new card before removing the previous one
+     * to avoid flickering.
+     */
+    private fun refreshDiscardStackView() {
+
+        // Keep a reference to the previous card view.
+        val oldCardView = displayedDiscardCard
+
+        // Create the new card view.
+        stackView.refreshDiscardStack()
+        val newCardView = stackView.discardCardView
+
+        // Display the new card first.
+        newCardView?.let {
+            addComponents(it)
+        }
+
+        // Remove the previous card view.
+        oldCardView?.let {
+            removeComponents(it)
+        }
+
+        // Save the currently displayed card view.
+        displayedDiscardCard = newCardView
+    }
+
+
+
+
+
+
 
     /**
      * Ends the current player's turn through GameService.
@@ -383,6 +441,10 @@ class HelloScene(
         //Das vorbereitete Spiel vom Service holen
         val game = rootService.currentGame ?: return
 
+        // Update both stacks when the game starts.
+        stackView.refresh()
+        refreshDiscardStackView()
+
         // Remove areas and players of an earlier game, if there are any.
         playerAreaViews.forEach { it.removeFrom(this) }
         playerAreaViews.clear()
@@ -485,12 +547,14 @@ class HelloScene(
 
 
     /**
-     * Updates the AP display after an action.
+     * Updates the action points and the draw stack
+     * after a player action.
      */
     override fun refreshAfterActionPointsChanged() {
         updateActionPoints()
+        stackView.refresh()
+        refreshDiscardStackView()
     }
-
     /** Updates all research stacks after Konkurrenz ausbremsen. */
     override fun refreshAfterKonkurrenzAusbremsen() {
         playerAreaViews.forEach { it.refresh() }
@@ -551,9 +615,7 @@ class HelloScene(
         area: ResearchArea
     ) {
         konkurrenzMessage.text =
-            "Konkurrenz ausbremsen?\n" +
-                    "${opponent.name} - $area\n" +
-                    "Kosten: 2 AP"
+            "Oberste Karte von $area abwerfen?"
 
         // Show the dialog and temporarily disable the action menu.
         konkurrenzDialog.isVisible = true
@@ -632,6 +694,22 @@ class HelloScene(
         refreshLiteratureCards()
 
         addComponents(area)
+
+        // Display the deck labels.
+        addComponents(drawDeckLabel, discardDeckLabel)
+
+        // Add the draw stack layers.
+        addComponents(*stackView.views.toTypedArray())
+
+        // Add the discard stack layers.
+        addComponents(*stackView.discardViews.toTypedArray())
+
+        // Update both stack thicknesses.
+        stackView.refresh()
+
+        // Display the top discarded card.
+        refreshDiscardStackView()
+
 
         //Aktionsmenü und Knopf auf dem Spielfeld anzeigen
         addComponents(actionPanel.pane)
