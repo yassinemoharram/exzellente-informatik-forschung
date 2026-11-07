@@ -15,15 +15,19 @@ interface Refreshable {
         // Default implementation
     }
 
+    /** Called when the current player's action points change. */
     fun refreshAfterActionPointsChanged() {}
 
+    /** Called when the active player changes. */
     fun refreshAfterTurnChanged() {}
 
-
+    /** Called when the literature cards change. */
     fun refreshLiteratureCards() {}
 
+    /** Called when the player's hand cards change. */
     fun refreshHandCardViews() {}
 
+    /** Called after the action "Konkurrenz ausbremsen". */
     fun refreshAfterKonkurrenzAusbremsen() {}
 
 
