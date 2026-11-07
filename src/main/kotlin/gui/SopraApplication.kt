@@ -65,6 +65,9 @@ class SopraApplication : BoardGameApplication("SoPra Game") {
         resultScene.newGameButton.onMouseClicked = {
             showMenuScene(mainMenuScene)
         }
+        helloScene.onGameEnded = { game ->
+            showResults(game)
+        }
         /** Once the services notify the GUI (Refreshable in the diagram):*/
         rootService.addRefreshables(helloScene, mainMenuScene)
 
