@@ -259,7 +259,7 @@ class PlayerActionService(
     }
 
     /**
-     * Veröffentlicht alle Karten des gewählten Forschungsbereichs für 2 Aktionspunkte.
+     * Veröffentlicht mindestens zwei Karten mit passendem Forschungsbereich für 2 Aktionspunkte.
      * Die erste Publikation eines Bereichs bringt zusätzlich den einmaligen Bonuspunkt.
      */
     fun kartePubliziueren(researchArea: ResearchArea) {
@@ -289,15 +289,18 @@ class PlayerActionService(
 
         val faculty = gameService.getCurrentFaculty()
         val researchStack = faculty.researchActivity.getValue(researchArea)
-        if (researchStack.isEmpty()) {
+        val cardsToPublish = researchStack.filter { it.suit == researchArea }
+        if (cardsToPublish.size < 2) {
             onAllRefreshables {
-                meldeFehler("Der Forschungsstapel ist leer.")
+                meldeFehler(
+                    "Zum Publizieren müssen mindestens 2 Karten desselben Forschungsbereichs " +
+                            "im Forschungsstapel liegen."
+                )
             }
             return
         }
 
         /** Sichert die Karten, bevor der Forschungsstapel geleert wird. */
-        val cardsToPublish = researchStack.toList()
         val isFirstPublicationInArea = game.faculties.none { otherFaculty ->
             otherFaculty.publications.any { it.suit == researchArea }
         }
@@ -311,7 +314,7 @@ class PlayerActionService(
 
         /** Verschiebt die Karten, vergibt Punkte und protokolliert die erfolgreiche Aktion. */
         gameService.spendActionPoints(2)
-        researchStack.clear()
+        researchStack.removeAll(cardsToPublish.toSet())
         faculty.publications.addAll(cardsToPublish)
         faculty.researchPoints += publicationPoints + if (isFirstPublicationInArea) 1 else 0
         rootService.actionLogService.addEntry(
