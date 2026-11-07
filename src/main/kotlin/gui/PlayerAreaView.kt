@@ -1,5 +1,6 @@
 package gui
 
+import tools.aqua.bgw.core.Color
 import entity.Faculty
 import entity.ResearchArea
 import entity.ResearchCard
@@ -53,6 +54,8 @@ class PlayerAreaView(
         const val ACTIVE_SCALE = 1.0
         const val INACTIVE_SCALE = 0.55
 
+        val LABEL_GOLD = Color(0xE6C779)
+
         //Research stacks
         const val STACK_WIDTH = 130
         const val STACK_HEIGHT = 200
@@ -84,9 +87,10 @@ class PlayerAreaView(
         )
 
         //Colors
-        val BORDER_INACTIVE = ColorVisual(75, 125, 45)
-        val BORDER_ACTIVE = ColorVisual(255, 225, 50)
-        val SLOT_VISUAL = ColorVisual(255, 255, 255, 50)
+        val BORDER_INACTIVE = ColorVisual(36, 47, 73)
+        val BORDER_ACTIVE = ColorVisual(255, 142, 76)
+        val SLOT_VISUAL = ColorVisual(255, 255, 255, 40)
+        val INNER_PANEL = ColorVisual(14, 22, 40, 225)
 
         /** Where the top-left corner of the (unscaled) pane must be so its CENTER is on the seat. */
         fun topLeft(seat: PlayerAreaPosition): Pair<Double, Double> {
@@ -127,7 +131,7 @@ class PlayerAreaView(
         posY = 6,
         width = AREA_WIDTH - 12,
         height = AREA_HEIGHT - 12,
-        visual = ColorVisual(145, 210, 125)
+        visual = INNER_PANEL
     )
 
     private val nameLabel = Label(
@@ -136,7 +140,7 @@ class PlayerAreaView(
         height = 40,
         posX = 15,
         posY = 8,
-        font = Font(size = 30)
+        font = Font(20, LABEL_GOLD)
     )
 
     /** One stack for every research area (AI, IT Security, SE, Theoretical). */
@@ -164,7 +168,7 @@ class PlayerAreaView(
                 height = 30,
                 posX = STACKS_START_X + index * (STACK_WIDTH + STACK_GAP),
                 posY = STACKS_Y,
-                font = Font(size = 20)
+                font = Font(size = 20,LABEL_GOLD)
             )
         }
 
@@ -183,7 +187,7 @@ class PlayerAreaView(
         height = 30,
         posX = PUBLISH_X + 12,
         posY = STACKS_Y,
-        font = Font(size = 20)
+        font = Font(20, LABEL_GOLD)
     )
 
     /** The face-up published cards of this player (all of them, in a row). */

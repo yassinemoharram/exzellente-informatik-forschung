@@ -15,6 +15,8 @@ import tools.aqua.bgw.core.Alignment
 import tools.aqua.bgw.core.BoardGameScene
 import tools.aqua.bgw.util.Font
 import tools.aqua.bgw.visual.ColorVisual
+import tools.aqua.bgw.visual.ImageVisual
+import tools.aqua.bgw.core.Color
 import tools.aqua.bgw.components.layoutviews.Pane
 import tools.aqua.bgw.components.ComponentView
 
@@ -80,13 +82,15 @@ class HelloScene(
         posY =LABEL_POS_Y,
         text ="Central Literature",
         alignment = Alignment.CENTER,
-        font = Font(size =LABEL_FONT_SIZE)
+        font = Font(size =LABEL_FONT_SIZE,Color(0xE6C779))
     )
 
     private val literatureCardview =mutableListOf<CardView>()
 
     /** The card pictures of the ACTIVE player's hand. */
     private val handCardViews = mutableListOf<CardView>()
+    //Die 2 gezogenen Karten für Strategie anpassen
+    private val strategieKartenViews = mutableListOf<CardView>()
 
     /** The currently selected (lifted) hand card. null = none. */
     private var selectedHandCard: CardView? = null
@@ -117,7 +121,11 @@ class HelloScene(
     )
 
     /** Für die Menü mit den 6 Aktionen */
-    private val actionPanel = ActionPanel(rootService)
+    private val actionPanel = ActionPanel(
+        rootService,
+        { selectedCard },
+        { karten -> zeigeStrategieKarten(karten) }
+    )
 
     // True while the player is selecting a target for Konkurrenz ausbremsen.
     private var konkurrenzSelectionActive = false
@@ -137,26 +145,59 @@ class HelloScene(
             actionPanel.pane.isVisible = !actionPanel.pane.isVisible
         }
     }
+    // Displays the remaining action points of the current player
+    private val actionPointsLabel = Label(
+        posX = 1620,
+        posY = 830,
+        width = 280,
+        height = 55,
+        text = "Aktionspunkte: 2/2",
+        font = Font(size = 24),
+        alignment = Alignment.CENTER
+    )
 
-    /** TEST button: every click makes the next player active. Delete when the real turn logic exists */
-    private val nextPlayerButton = Button(
-        posX =1650,
-        posY =900,
-        width =220,
-        height =60,
-        text ="Next player (test)"
+    // Button to end the current player's turn
+    private val endTurnButton = Button(
+        posX = 1650,
+        posY = 900,
+        width = 220,
+        height = 60,
+        text = "Zug beenden",
+        font = Font(size = 22)
     ).apply {
         onMouseClicked = {
-            if (playerAreaViews.isNotEmpty()) {
-                setActivePlayer((activeIndex + 1) % playerAreaViews.size)
-            }
+            endTurn()
         }
+    }
+
+    /**
+     * Ends the current player's turn through GameService.
+     * Displays an error if the player still has action points.
+     */
+    private fun endTurn() {
+        try {
+            rootService.gameService.endTurn()
+        } catch (e: IllegalArgumentException) {
+            actionPanel.meldeFehler(
+                e.message ?: "Zug kann nicht beendet werden."
+            )
+        }
+    }
+
+    /**
+     * Updates the displayed action points of the current player.
+     */
+    private fun updateActionPoints() {
+        val remainingAP = rootService.gameService.getRemainingActionPoints()
+        actionPointsLabel.text = "Aktionspunkte: $remainingAP/2"
     }
 
 
 
 
-/** Central literature (the row of cards in the middle) */
+
+
+        /** Central literature (the row of cards in the middle) */
 
 
     /** Redraws the middle row: old pictures out, new pictures in. */
@@ -195,6 +236,75 @@ class HelloScene(
     // ------------------------------------------------------------------
     /** Hand cards (bottom of the screen) = hand of the ACTIVE player */
     // ------------------------------------------------------------------
+
+
+    /**
+     * Zeigt die 2 gezogenen Karten für "Strategie anpassen"
+     */
+    private fun zeigeStrategieKarten(karten: List<ResearchCard>) {
+        //alte Kartenbilder entfernen
+        removeComponents(strategieKartenViews)
+        strategieKartenViews.clear()
+
+        if (karten.size != 2) return
+
+        //erste gezogene Karte anzeigen
+        val karte1 = CardView(
+            posX = 780,
+            posY = 600,
+            width = 150,
+            height = 210,
+            front = cardImageLoader.frontImageFor(
+                karten[0].suit,
+                karten[0].value
+            )
+        )
+
+        //Zweite gezogene Karte anzeigen
+        val karte2 = CardView(
+            posX = 980,
+            posY = 600,
+            width = 150,
+            height = 210,
+            front = cardImageLoader.frontImageFor(
+                karten[1].suit,
+                karten[1].value
+            )
+        )
+
+
+        //Erste Karte anklicken und abwerfen (Karte 2 wird behalten)
+        karte1.onMouseClicked = {
+            val erfolgreich =
+                rootService.playerActionService.beendeStrategieAnpassen(karten[0])
+
+            if (erfolgreich) {
+                removeComponents(strategieKartenViews)
+                strategieKartenViews.clear()
+                actionPanel.zeigeHinweis(
+                    "Strategie angepasst! Eine Karte abgeworfen, eine behalten. (-1 AP)"
+                )
+            }
+        }
+
+        //Zweite Karte anklicken und abwerfen (Karte 1 wird behalten)
+        karte2.onMouseClicked = {
+            val erfolgreich =
+                rootService.playerActionService.beendeStrategieAnpassen(karten[1])
+
+            if (erfolgreich) {
+                removeComponents(strategieKartenViews)
+                strategieKartenViews.clear()
+            }
+        }
+
+        strategieKartenViews.add(karte1)
+        strategieKartenViews.add(karte2)
+
+        addComponents(karte1, karte2)
+
+    }
+
 
     /** Redraws the hand of the active player. Clicking a card lifts it; clicking again puts it back. */
     override fun refreshHandCardViews() {
@@ -341,6 +451,15 @@ class HelloScene(
     override fun refreshAfterTurnChanged() {
         val game = rootService.currentGame ?: return
         setActivePlayer(game.facultyAtTurn)
+        updateActionPoints()
+    }
+
+
+    /**
+     * Updates the AP display after an action.
+     */
+    override fun refreshAfterActionPointsChanged() {
+        updateActionPoints()
     }
 
     /** Updates all research stacks after Konkurrenz ausbremsen. */
@@ -469,11 +588,16 @@ class HelloScene(
     /** Start of the scene */
 
     init {
-        /** Green table. */
-        background = ColorVisual(108, 168, 59)
+
+        background = ImageVisual("poker_table_background.jpg")
 
         addComponents(centralLiteratureLabel)
-        addComponents(nextPlayerButton)
+
+        // Display the current player's action points
+        addComponents(actionPointsLabel)
+
+        // Display the end turn button
+        addComponents(endTurnButton)
 
         // The middle row with test cards (not part of US-7)
         refreshLiteratureCards()
