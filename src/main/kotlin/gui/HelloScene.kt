@@ -1,10 +1,8 @@
 package gui
 
 import entity.Faculty
-import entity.FacultyGame
 import entity.ResearchArea
 import entity.ResearchCard
-import entity.ResearchTopic
 import service.Refreshable
 import service.RootService
 import tools.aqua.bgw.components.container.Area
@@ -74,7 +72,10 @@ class HelloScene(
 
     /** Things that are drawn on the screen */
     private val cardImageLoader =CardImageLoader()
-    private val drawStackView = DrawStackView(rootService)
+    /** Displays the draw and discard stacks. */
+    private val stackView = StackView(rootService, cardImageLoader)
+    /** Currently displayed discard card on the game board. */
+    private var displayedDiscardCard: CardView? = null
 
     private val centralLiteratureLabel =Label(
         width =LABEL_WIDTH,
@@ -176,6 +177,40 @@ class HelloScene(
             endTurn()
         }
     }
+
+    /**
+     * Updates the visible discard card on the game board.
+     * Displays the new card before removing the previous one
+     * to avoid flickering.
+     */
+    private fun refreshDiscardStackView() {
+
+        // Keep a reference to the previous card view.
+        val oldCardView = displayedDiscardCard
+
+        // Create the new card view.
+        stackView.refreshDiscardStack()
+        val newCardView = stackView.discardCardView
+
+        // Display the new card first.
+        newCardView?.let {
+            addComponents(it)
+        }
+
+        // Remove the previous card view.
+        oldCardView?.let {
+            removeComponents(it)
+        }
+
+        // Save the currently displayed card view.
+        displayedDiscardCard = newCardView
+    }
+
+
+
+
+
+
 
     /**
      * Ends the current player's turn through GameService.
@@ -384,6 +419,10 @@ class HelloScene(
         //Das vorbereitete Spiel vom Service holen
         val game = rootService.currentGame ?: return
 
+        // Update both stacks when the game starts.
+        stackView.refresh()
+        refreshDiscardStackView()
+
         // Remove areas and players of an earlier game, if there are any.
         playerAreaViews.forEach { it.removeFrom(this) }
         playerAreaViews.clear()
@@ -491,7 +530,8 @@ class HelloScene(
      */
     override fun refreshAfterActionPointsChanged() {
         updateActionPoints()
-        drawStackView.refresh()
+        stackView.refresh()
+        refreshDiscardStackView()
     }
     /** Updates all research stacks after Konkurrenz ausbremsen. */
     override fun refreshAfterKonkurrenzAusbremsen() {
@@ -624,12 +664,6 @@ class HelloScene(
 
         addComponents(centralLiteratureLabel)
 
-        // Add all six stack images to the scene.
-        addComponents(*drawStackView.views.toTypedArray())
-
-        // Display the image matching the current draw stack.
-        drawStackView.refresh()
-
         // Display the current player's action points
         addComponents(actionPointsLabel)
 
@@ -640,6 +674,20 @@ class HelloScene(
         refreshLiteratureCards()
 
         addComponents(area)
+
+
+        // Add the draw stack layers.
+        addComponents(*stackView.views.toTypedArray())
+
+        // Add the discard stack layers.
+        addComponents(*stackView.discardViews.toTypedArray())
+
+        // Update both stack thicknesses.
+        stackView.refresh()
+
+        // Display the top discarded card.
+        refreshDiscardStackView()
+
 
         //Aktionsmenü und Knopf auf dem Spielfeld anzeigen
         addComponents(actionPanel.pane)
