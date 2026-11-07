@@ -160,7 +160,29 @@ class HelloScene(
         width = 280,
         height = 55,
         text = "Aktionspunkte: 2/2",
-        font = Font(size = 24),
+        font = Font(size = 24, color = Color.WHITE),
+        alignment = Alignment.CENTER
+    )
+
+    /** Label above the draw deck. */
+    private val drawDeckLabel = Label(
+        posX = 1680,
+        posY = 570,
+        width = 160,
+        height = 35,
+        text = "Draw Deck",
+        font = Font(size = 22, color = Color.WHITE),
+        alignment = Alignment.CENTER
+    )
+
+    /** Label above the discard deck. */
+    private val discardDeckLabel = Label(
+        posX = 1470,
+        posY = 570,
+        width = 180,
+        height = 35,
+        text = "Discard Deck",
+        font = Font(size = 22, color = Color.WHITE),
         alignment = Alignment.CENTER
     )
 
@@ -593,9 +615,7 @@ class HelloScene(
         area: ResearchArea
     ) {
         konkurrenzMessage.text =
-            "Konkurrenz ausbremsen?\n" +
-                    "${opponent.name} - $area\n" +
-                    "Kosten: 2 AP"
+            "Oberste Karte von $area abwerfen?"
 
         // Show the dialog and temporarily disable the action menu.
         konkurrenzDialog.isVisible = true
@@ -675,6 +695,8 @@ class HelloScene(
 
         addComponents(area)
 
+        // Display the deck labels.
+        addComponents(drawDeckLabel, discardDeckLabel)
 
         // Add the draw stack layers.
         addComponents(*stackView.views.toTypedArray())
