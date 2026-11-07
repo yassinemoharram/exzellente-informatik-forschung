@@ -86,6 +86,11 @@ class HelloScene(
     )
 
     private val literatureCardview =mutableListOf<CardView>()
+    /**
+     * Index der ausgewählten Karte aus der zentralen Literatur.
+     * null bedeutet, dass keine Karte ausgewählt ist.
+     */
+    private var selectedLiteratureIndex: Int? = null
 
     /** The card pictures of the ACTIVE player's hand. */
     private val handCardViews = mutableListOf<CardView>()
@@ -124,7 +129,8 @@ class HelloScene(
     private val actionPanel = ActionPanel(
         rootService,
         { selectedCard },
-        { karten -> zeigeStrategieKarten(karten) }
+        { karten -> zeigeStrategieKarten(karten) },
+        { selectedLiteratureIndex }
     )
 
     // True while the player is selecting a target for Konkurrenz ausbremsen.
@@ -208,6 +214,7 @@ class HelloScene(
 
         removeComponents(literatureCardview)
         literatureCardview.clear()
+        selectedLiteratureIndex = null
 
         val totalWidth =
             literatureCards.size * CARD_WIDTH +
@@ -215,7 +222,7 @@ class HelloScene(
 
         var startX = (SCENE_WIDTH - totalWidth) / 2
 
-        for (card in literatureCards) {
+        for ((index, card) in literatureCards.withIndex()) {
             val cardView = CardView(
                 posX =startX,
                 posY =LITERATURE_CARD_Y,
@@ -223,7 +230,22 @@ class HelloScene(
                 height =CARD_HEIGHT,
                 front =cardImageLoader.frontImageFor(card.suit, card.value)
             ).apply {
-                isDraggable= true
+                isDraggable = true
+
+                onMouseClicked = {
+                    if (selectedLiteratureIndex == index) {
+                        // Auswahl aufheben
+                        selectedLiteratureIndex = null
+                        posY = LITERATURE_CARD_Y.toDouble()
+                    } else {
+                        // Vorherige Karte zurücksetzen
+                        literatureCardview.forEach { it.posY = LITERATURE_CARD_Y.toDouble() }
+
+                        // Neue Karte auswählen
+                        selectedLiteratureIndex = index
+                        posY = LITERATURE_CARD_Y.toDouble() - 30.0
+                    }
+                }
             }
 
             literatureCardview.add(cardView)
@@ -450,6 +472,13 @@ class HelloScene(
     // Update the GUI when the active faculty changes.
     override fun refreshAfterTurnChanged() {
         val game = rootService.currentGame ?: return
+
+        // Literaturauswahl beim Spielerwechsel zurücksetzen
+        selectedLiteratureIndex = null
+        literatureCardview.forEach {
+            it.posY = LITERATURE_CARD_Y.toDouble()
+        }
+
         setActivePlayer(game.facultyAtTurn)
         updateActionPoints()
     }

@@ -17,7 +17,8 @@ import entity.ResearchCard
 class ActionPanel(
     private val rootService: RootService,
     private val getSelectedCard: () -> ResearchCard?,
-    private val zeigeStrategieKarten: (List<ResearchCard>) -> Unit
+    private val zeigeStrategieKarten: (List<ResearchCard>) -> Unit,
+    private val getSelectedLiteratureIndex: () -> Int?
 ) : Refreshable {
 
     //Panel für das Menü
@@ -97,14 +98,19 @@ class ActionPanel(
         isDisabled = true
     }
 
+    // 6) Literatur nutzen (2 AP)
     private val button6 = Button(
         posX = 195,
         posY = 170,
         width = 175,
         height = 65,
-        text = "Noch frei"
+        text = "Literatur nutzen (2 AP)",
+        font = Font(14),
+        isWrapText = true
     ).apply {
-        isDisabled = true
+        onMouseClicked = {
+            literaturNutzen()
+        }
     }
 
     //warnungen, wenn der Spieler nicht genug AP hat oder sonstiges( am Anfang ist kein text)
@@ -191,6 +197,37 @@ class ActionPanel(
         }
 
         return karten
+    }
+
+    /**
+     * Führt die Aktion "Literatur nutzen" mit der ausgewählten
+     * Karte aus der zentralen Literatur aus.
+     */
+    fun literaturNutzen() {
+        fehlerLabel.text = ""
+
+        val index = getSelectedLiteratureIndex()
+
+        if (index == null) {
+            fehlerLabel.text =
+                "Bitte wähle zuerst eine Karte aus der zentralen Literatur aus."
+            return
+        }
+
+        // Während Strategie anpassen darf keine andere Aktion ausgeführt werden.
+        if (rootService.playerActionService.istStrategieAnpassenAktiv()) {
+            fehlerLabel.text = "Bitte zuerst Strategie anpassen beenden."
+            return
+        }
+
+        try {
+            rootService.playerActionService.useLiterature(index)
+            fehlerLabel.text = "Literatur erfolgreich genutzt."
+        } catch (e: IllegalArgumentException) {
+            fehlerLabel.text = e.message ?: "Aktion nicht erlaubt."
+        } catch (e: IllegalStateException) {
+            fehlerLabel.text = e.message ?: "Kein Spiel gestartet."
+        }
     }
 
     /**

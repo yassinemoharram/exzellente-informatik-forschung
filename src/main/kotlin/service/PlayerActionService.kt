@@ -57,6 +57,7 @@ class PlayerActionService(
         onAllRefreshables {
             refreshLiteratureCards()
             refreshAfterActionPointsChanged()
+            refreshAfterKonkurrenzAusbremsen()
         }
     }
 
