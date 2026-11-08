@@ -95,10 +95,15 @@ class StackView(
      * Shows the new image before hiding the previous one.
      */
     fun refresh() {
+        refreshDrawStack()
+        refreshDiscardStackLevel()
+    }
+
+    /** Updates the draw stack image according to its card count. */
+    fun refreshDrawStack() {
         val game = rootService.currentGame ?: return
 
         val drawLevel = calculateStackLevel(game.drawStack.size)
-        val discardLevel = calculateStackLevel(game.discardStack.size)
 
         // Show the new draw stack image first.
         stackViews.getValue(drawLevel).isVisible = true
@@ -109,6 +114,13 @@ class StackView(
         }
 
         currentLevel = drawLevel
+    }
+
+    /** Updates the discard stack image according to its card count. */
+    fun refreshDiscardStackLevel() {
+        val game = rootService.currentGame ?: return
+
+        val discardLevel = calculateStackLevel(game.discardStack.size)
 
         // Show the new discard stack image first.
         discardStackViews.getValue(discardLevel).isVisible = true
@@ -121,10 +133,7 @@ class StackView(
         currentDiscardLevel = discardLevel
     }
 
-    /**
-     * Creates the visual representation of the top discard card.
-     * The actual discard stack remains unchanged.
-     */
+    /** Updates the visual representation of the top discard card. */
     fun refreshDiscardStack() {
         val game = rootService.currentGame ?: return
 
@@ -134,13 +143,23 @@ class StackView(
         }
 
         val card = game.discardStack.peek()
+        val cardVisual = cardImageLoader.frontImageFor(card.suit, card.value)
+        val currentView = discardCardView
 
-        discardCardView = CardView(
-            posX = 1500,
-            posY = 620,
-            width = 110,
-            height = 140,
-            front = cardImageLoader.frontImageFor(card.suit, card.value)
-        )
+        if (currentView == null) {
+            discardCardView = CardView(
+                posX = 1500,
+                posY = 620,
+                width = 110,
+                height = 140,
+                front = cardVisual
+            ).apply {
+                showFront()
+            }
+        } else {
+            currentView.frontVisual = cardVisual
+            currentView.backVisual = cardVisual
+            currentView.showFront()
+        }
     }
 }
