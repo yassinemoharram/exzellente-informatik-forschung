@@ -220,7 +220,7 @@ class HelloScene(
         posY = 570,
         width = 180,
         height = 35,
-        text = "Discard Deck",
+        text = "Ablagestapel",
         font = Font(size = 22, color = Color.WHITE),
         alignment = Alignment.CENTER
     )
@@ -266,32 +266,16 @@ class HelloScene(
     ).apply {
         isVisible = false
     }
-    /**
-     * Updates the visible discard card on the game board.
-     * Displays the new card before removing the previous one
-     * to avoid flickering.
-     */
+    /** Updates the visible discard card without briefly showing the previous card. */
     private fun refreshDiscardStackView() {
-
-        // Keep a reference to the previous card view.
-        val oldCardView = displayedDiscardCard
-
-        // Create the new card view.
         stackView.refreshDiscardStack()
         val newCardView = stackView.discardCardView
 
-        // Display the new card first.
-        newCardView?.let {
-            addComponents(it)
+        if (newCardView !== displayedDiscardCard) {
+            displayedDiscardCard?.let { removeComponents(it) }
+            newCardView?.let { addComponents(it) }
+            displayedDiscardCard = newCardView
         }
-
-        // Remove the previous card view.
-        oldCardView?.let {
-            removeComponents(it)
-        }
-
-        // Save the currently displayed card view.
-        displayedDiscardCard = newCardView
     }
 
 
@@ -744,9 +728,17 @@ class HelloScene(
         ) {
             starteAutomatischenSpielerwechsel()
         }
-        stackView.refresh()
+    }
+
+    override fun refreshAfterDrawStackChanged() {
+        stackView.refreshDrawStack()
+    }
+
+    override fun refreshAfterDiscardStackChanged() {
+        stackView.refreshDiscardStackLevel()
         refreshDiscardStackView()
     }
+
     /** Updates all research stacks after Konkurrenz ausbremsen. */
     override fun refreshAfterKonkurrenzAusbremsen() {
         playerAreaViews.forEach { it.refresh() }

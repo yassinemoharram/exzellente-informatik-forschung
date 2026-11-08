@@ -36,6 +36,12 @@ class DiscardCardTest {
     fun testDiscardCard() {
 
         val card = ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
+        var discardStackRefreshes = 0
+        rootService.addRefreshable(object : Refreshable {
+            override fun refreshAfterDiscardStackChanged() {
+                discardStackRefreshes++
+            }
+        })
         game.faculties[0].handCards.add(card)
 
         rootService.playerActionService.discardCard(card)
@@ -44,6 +50,7 @@ class DiscardCardTest {
         assertTrue(game.faculties[0].handCards.isEmpty())
         assertEquals(1, game.discardStack.size)
         assertEquals(card, game.discardStack.peek())
+        assertEquals(1, discardStackRefreshes)
     }
 
     /**

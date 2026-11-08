@@ -26,6 +26,10 @@ interface Refreshable {
 
     fun refreshHandCardViews() {}
 
+    fun refreshAfterDrawStackChanged() {}
+
+    fun refreshAfterDiscardStackChanged() {}
+
     fun refreshAfterKonkurrenzAusbremsen() {}
 
 

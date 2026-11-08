@@ -84,6 +84,10 @@ class PlayerActionService(
 
         faculty.handCards.remove(card)
         game.discardStack.push(card)
+
+        onAllRefreshables {
+            refreshAfterDiscardStackChanged()
+        }
     }
 
     /**
@@ -132,6 +136,7 @@ class PlayerActionService(
         )
 
         onAllRefreshables {
+            refreshAfterDiscardStackChanged()
             refreshAfterKonkurrenzAusbremsen()
         }
     }
@@ -197,6 +202,7 @@ class PlayerActionService(
         // Handkarten aktualisieren.
         onAllRefreshables {
             refreshHandCardViews()
+            refreshAfterDrawStackChanged()
         }
     }
 
@@ -225,8 +231,11 @@ class PlayerActionService(
         faculty.addResearch(card)
 
         // Zentrale Literatur mit einer Karte vom Nachziehstapel ergänzen.
+        var drawStackChanged = false
+        var discardStackChanged = false
         if (game.drawStack.isNotEmpty()) {
             val newCard = game.drawStack.pop()
+            drawStackChanged = true
 
             // Endphase starten, wenn die letzte Karte gezogen wurde.
             if (game.drawStack.isEmpty() && game.endgameTurnsLeft == -1) {
@@ -235,7 +244,8 @@ class PlayerActionService(
 
             // Maximal 6 Karten: älteste Karte zuerst entfernen.
             if (game.centralLiterature.size >= 6) {
-                game.centralLiterature.removeAt(0)
+                game.discardStack.push(game.centralLiterature.removeAt(0))
+                discardStackChanged = true
             }
 
             game.centralLiterature.add(newCard)
@@ -253,6 +263,12 @@ class PlayerActionService(
         onAllRefreshables {
             refreshHandCardViews()
             refreshLiteratureCards()
+            if (discardStackChanged) {
+                refreshAfterDiscardStackChanged()
+            }
+            if (drawStackChanged) {
+                refreshAfterDrawStackChanged()
+            }
             refreshAfterActionPointsChanged()
             refreshAfterKonkurrenzAusbremsen()
         }
@@ -386,7 +402,8 @@ class PlayerActionService(
         }
 
         // Ausgewählte Handkarte abwerfen.
-        discardCard(handkarte)
+        faculty.handCards.remove(handkarte)
+        game.discardStack.push(handkarte)
 
         // Zwei Karten ziehen.
         val karte1 = game.drawStack.pop()
@@ -400,6 +417,8 @@ class PlayerActionService(
         // Handkarten aktualisieren.
         onAllRefreshables {
             refreshHandCardViews()
+            refreshAfterDrawStackChanged()
+            refreshAfterDiscardStackChanged()
         }
 
         // Gezeichnete Karten für die GUI zurückgeben.
@@ -479,6 +498,7 @@ class PlayerActionService(
         // Handkarten aktualisieren.
         onAllRefreshables {
             refreshHandCardViews()
+            refreshAfterDiscardStackChanged()
         }
 
         return true
