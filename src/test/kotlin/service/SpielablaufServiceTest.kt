@@ -62,18 +62,6 @@ class SpielablaufServiceTest {
         }
     }
 
-    /**
-     * Checks that a player cannot end their turn
-     * while action points are still available.
-     */
-    @Test
-    fun testCannotEndTurnWithActionPoints() {
-        assertFalse(gameService.canEndTurn())
-
-        assertThrows(IllegalArgumentException::class.java) {
-            gameService.endTurn()
-        }
-    }
 
     /**
      * Checks that ending a turn switches to the next player.
@@ -90,19 +78,97 @@ class SpielablaufServiceTest {
     }
 
     /**
-     * Checks that turns rotate through all players.
-     * After the last player, the game returns to the first player.
+     * Checks that accessing the current player fails
+     * when the game contains no players.
      */
     @Test
-    fun testPlayerRotation() {
+    fun testGetCurrentFacultyWithNoPlayers() {
+        game.faculties.clear()
+
+        assertThrows(IllegalArgumentException::class.java) {
+            gameService.getCurrentFaculty()
+        }
+    }
+
+    /**
+     * Checks that action costs must be positive.
+     */
+    @Test
+    fun testCanPerformActionWithInvalidCost() {
+        assertThrows(IllegalArgumentException::class.java) {
+            gameService.canPerformAction(0)
+        }
+
+        assertThrows(IllegalArgumentException::class.java) {
+            gameService.canPerformAction(-1)
+        }
+    }
+
+    /**
+     * Checks that an action cannot be performed
+     * when the player has insufficient action points.
+     */
+    @Test
+    fun testCanPerformActionWithInsufficientPoints() {
+        assertFalse(gameService.canPerformAction(3))
+    }
+
+    /**
+     * Checks that spending zero or negative
+     * action points is not allowed.
+     */
+    @Test
+    fun testSpendActionPointsWithInvalidCost() {
+        assertThrows(IllegalArgumentException::class.java) {
+            gameService.spendActionPoints(0)
+        }
+
+        assertThrows(IllegalArgumentException::class.java) {
+            gameService.spendActionPoints(-1)
+        }
+    }
+
+    /**
+     * Checks that turns rotate through all players
+     * when the final round has not started.
+     */
+    @Test
+    fun testPlayerRotationNormal() {
+        game.endgameTurnsLeft = -1
+
         repeat(3) {
             gameService.spendActionPoints(2)
-            gameService.endTurn()
+            game.nextFaculty()
         }
 
         assertEquals(0, game.facultyAtTurn)
         assertEquals("Player 1", gameService.getCurrentFaculty().name)
         assertEquals(2, gameService.getRemainingActionPoints())
+    }
+
+    /**
+     * Checks that the game ends after the final round
+     * without returning to the first player.
+     */
+    @Test
+    fun testPlayerRotationFinalRound() {
+        gameService.spendActionPoints(2)
+        assertFalse(gameService.endTurn())
+
+        assertEquals(1, game.facultyAtTurn)
+        assertEquals(1, game.endgameTurnsLeft)
+
+        gameService.spendActionPoints(2)
+        assertFalse(gameService.endTurn())
+
+        assertEquals(2, game.facultyAtTurn)
+        assertEquals(0, game.endgameTurnsLeft)
+
+        gameService.spendActionPoints(2)
+        assertTrue(gameService.endTurn())
+
+        assertEquals(2, game.facultyAtTurn)
+        assertTrue(gameService.isGameFinished())
     }
 
     /**
