@@ -24,9 +24,16 @@ class PlayerActionService(
     }
 
     /**
-     * US-13: Literatur nutzen.
-     * Legt eine Karte aus der zentralen Literatur auf den passenden
-     * Forschungsstapel. Kostet 2 Aktionspunkte.
+     * Executes the "Use Literature" action (US-13).
+     *
+     * Removes the selected card from the central literature
+     * and places it on the current player's corresponding research stack.
+     * The action costs two action points and updates the GUI.
+     *
+     * @param index the index of the selected card in the central literature
+     * @throws IllegalStateException if no game is active
+     * @throws IllegalArgumentException if the index is invalid
+     *         or the player has insufficient action points
      */
     fun useLiterature(index: Int) {
         // Keine andere Aktion während Strategie anpassen.
@@ -201,9 +208,18 @@ class PlayerActionService(
     }
 
     /**
-     * US-5: Forschung vorantreiben.
-     * Legt eine Handkarte auf den passenden Forschungsstapel,
-     * aktualisiert die zentrale Literatur und kostet 1 AP.
+     * Executes the "Advance Research" action (US-5).
+     *
+     * Moves the selected hand card to the corresponding research stack
+     * and deducts one action point.
+     * Updates the central literature with a card from the draw stack,
+     * starts the endgame when the last card is drawn,
+     * records the action in the log, and refreshes the GUI.
+     *
+     * @param card the research card selected from the player's hand
+     * @throws IllegalStateException if no game is active
+     * @throws IllegalArgumentException if the player has insufficient
+     *         action points or the card is not in their hand
      */
     fun advanceResearch(card: ResearchCard) {
         val game = checkNotNull(rootService.currentGame) {

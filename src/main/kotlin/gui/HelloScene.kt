@@ -677,6 +677,7 @@ class HelloScene(
     private fun aktualisiereProtokoll() {
         val eintraege = rootService.actionLogService.getEntries()
 
+
         protokollText.text = if (eintraege.isEmpty()) {
             "Noch keine Aktionen vorhanden."
         } else {
@@ -689,12 +690,20 @@ class HelloScene(
     }
 
     /**
-     * Aktualisiert das Protokoll nach jeder neuen Aktion.
+     * Updates the displayed action log after a new entry is added.
      */
     override fun refreshAfterLogEntry() {
         aktualisiereProtokoll()
     }
-    // Update the GUI when the active faculty changes.
+
+    /**
+     * Updates the game scene when the active player changes.
+     *
+     * Resets the selected central literature card and restores
+     * all literature cards to their original positions.
+     * Updates the active player and the displayed action points.
+     */
+
     override fun refreshAfterTurnChanged() {
         val game = rootService.currentGame ?: return
 

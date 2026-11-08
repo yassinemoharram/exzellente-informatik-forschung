@@ -1,4 +1,5 @@
 
+
 package service
 
 import entity.Faculty
@@ -9,9 +10,17 @@ import entity.ResearchTopic
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
+/**
+ * Tests for the "Use Literature" action in PlayerActionService.
+ * Verifies successful execution, action point requirements,
+ * card selection, and preservation of the game state after invalid actions.
+ */
 class PlayerActionServiceTest {
 
-    /** Prüft Kosten, Kartenverschiebung, Punkte, Logeintrag und Anzeigeaktualisierung. */
+    /**
+    * Prüft Kosten, Kartenverschiebung, Punkte,
+    * Logeintrag und Anzeigeaktualisierung.
+    */
     @Test
     fun publishMovesCardsAwardsPointsAndWritesToLog() {
         val rootService = RootService()
@@ -178,6 +187,11 @@ class PlayerActionServiceTest {
         assertTrue(rootService.actionLogService.getEntries().isEmpty())
     }
 
+    /**
+    * Tests the successful execution of the "Use Literature" action.
+    * Verifies that the selected card is removed from the central literature,
+    * added to the corresponding research stack, and costs two action points.
+    */
     @Test
     fun testUseLiterature() {
         val rootService = RootService()
@@ -203,6 +217,12 @@ class PlayerActionServiceTest {
         assertEquals(card, faculty.researchActivity[ResearchArea.AI]?.peek())
     }
 
+    /**
+     * Tests that "Use Literature" is rejected when the player
+     * has fewer than two action points.
+     * Verifies that an IllegalArgumentException is thrown and
+     * the game state remains unchanged.
+     */
     @Test
     fun testNotEnoughActionPoints() {
         val rootService = RootService()
@@ -230,6 +250,12 @@ class PlayerActionServiceTest {
         assertTrue(faculty.researchActivity[ResearchArea.AI]!!.isEmpty())
     }
 
+    /**
+     * Tests that "Use Literature" cannot be performed
+     * when the central literature is empty.
+     * Verifies that the action throws an IllegalArgumentException
+     * without changing the player's action points or research stacks.
+     */
     @Test
     fun testEmptyCentralLiterature() {
         val rootService = RootService()
@@ -253,7 +279,12 @@ class PlayerActionServiceTest {
         assertTrue(faculty.researchActivity.values.all { it.isEmpty() })
     }
 
-
+    /**
+     * Tests that remaining literature cards shift left
+     * after a card is removed from the middle of the central literature.
+     * Verifies that the order of the remaining cards is preserved
+     * and the selected card is moved to the correct research stack.
+     */
     @Test
     fun testRemainingLiteratureCardsShiftLeft() {
         val rootService = RootService()
@@ -281,6 +312,12 @@ class PlayerActionServiceTest {
         assertSame(card2, faculty.researchActivity[ResearchArea.AI]?.peek())
     }
 
+    /**
+     * Tests that an invalid central literature index is rejected.
+     * Verifies that an IllegalArgumentException is thrown
+     * and the player's action points, literature cards,
+     * and research stacks remain unchanged.
+     */
     @Test
     fun testInvalidLiteratureIndex() {
         val rootService = RootService()
