@@ -2,8 +2,17 @@ package entity
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+/**
+ * Tests for [ResearchTopic], the enum of card ranks.
+ */
 class ResearchTopicTest {
-
+    /**
+     * Checks that every rank returns the label printed on the card.
+     *
+     * Number cards return their digit, face cards and the ace return a
+     * single letter. If a string in [ResearchTopic.toString] has a typo,
+     * this test fails.
+     */
     @Test
     fun toStringReturnsCardLabel() {
         assertEquals("2", ResearchTopic.TWO.toString())
@@ -21,6 +30,11 @@ class ResearchTopicTest {
         assertEquals("A", ResearchTopic.ACE.toString())
     }
 
+    /**
+     * Checks that a suit has exactly 13 ranks (2-10, J, Q, K, A).
+     *
+     * Fails if an entry is added or removed by accident.
+     */
     @Test
     fun hasThirteenRanks() {
         assertEquals(13, ResearchTopic.entries.size)
