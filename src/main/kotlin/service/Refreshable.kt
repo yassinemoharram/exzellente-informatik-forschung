@@ -28,10 +28,16 @@ interface Refreshable {
      */
     fun refreshAfterTurnChanged() {}
 
+
     /**
-     * Called when the literature cards change.
-     */
+    * Called when the literature cards change.
+    */
     fun refreshLiteratureCards() {}
+
+    /**
+    * Called after a successful publication to refresh the displayed cards.
+    */
+    fun refreshAfterPublication() {}
 
     /**
      * Called when the player's hand cards change.

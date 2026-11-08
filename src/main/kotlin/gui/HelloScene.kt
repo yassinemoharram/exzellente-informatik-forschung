@@ -146,6 +146,8 @@ class HelloScene(
 
     // True while the player is selecting a target for Konkurrenz ausbremsen.
     private var konkurrenzSelectionActive = false
+    /** Gibt an, ob der aktive Spieler gerade einen Bereich zum Publizieren auswählt. */
+    private var publicationSelectionActive = false
 
 
     /** Knopf links neben dem aktuellen Spieler (für die Menü mit den 6 Aktionen ) */
@@ -652,6 +654,16 @@ class HelloScene(
                     }
                 }
             }
+            playerAreaView.onPublicationSuitSelected = { area ->
+                if (publicationSelectionActive) {
+                    if (faculty.researchActivity.getValue(area).isEmpty()) {
+                        actionPanel.meldeFehler("Dieser Forschungsstapel ist leer.")
+                    } else {
+                        cancelPublicationSelection()
+                        rootService.playerActionService.kartePublizieren(area)
+                    }
+                }
+            }
 
             playerAreaViews.add(playerAreaView)
             playerAreaView.addTo(this)
@@ -673,6 +685,7 @@ class HelloScene(
         val playerCount = playerAreaViews.size
         if (playerCount == 0 || index !in 0 until playerCount) return
         cancelKonkurrenzSelection()
+        cancelPublicationSelection()
         activeIndex = index
 
         playerAreaViews.forEachIndexed { i, view ->
@@ -775,6 +788,11 @@ class HelloScene(
     }
     /** Updates all research stacks after Konkurrenz ausbremsen. */
     override fun refreshAfterKonkurrenzAusbremsen() {
+        playerAreaViews.forEach { it.refresh() }
+    }
+
+    /** Redraws each player's area after their published cards have changed. */
+    override fun refreshAfterPublication() {
         playerAreaViews.forEach { it.refresh() }
     }
 
@@ -883,6 +901,41 @@ class HelloScene(
     }
 
     /**
+     * Blendet die Bereichsauswahl ein, wenn der aktive Spieler publizieren kann.
+     * Der Service prüft die Voraussetzungen bei der Auswahl nochmals abschließend.
+     */
+    private fun startPublicationSelection() {
+        if (rootService.currentGame == null) {
+            actionPanel.meldeFehler("Es wurde noch kein Spiel gestartet.")
+            return
+        }
+        if (rootService.playerActionService.istStrategieAnpassenAktiv()) {
+            actionPanel.meldeFehler("Bitte zuerst Strategie anpassen beenden.")
+            return
+        }
+        if (rootService.gameService.getRemainingActionPoints() < 2) {
+            actionPanel.meldeFehler("Nicht genug AP vorhanden.")
+            return
+        }
+
+        val currentFaculty = faculties.getOrNull(activeIndex) ?: return
+        if (currentFaculty.researchActivity.values.none { it.isNotEmpty() }) {
+            actionPanel.meldeFehler("Du hast keine Karten zum Publizieren.")
+            return
+        }
+
+        cancelPublicationSelection()
+        publicationSelectionActive = true
+        playerAreaViews[activeIndex].showPublicationSuitSelection(true)
+    }
+
+    /** Blendet die Bereichsauswahl aus und beendet den Auswahlmodus. */
+    private fun cancelPublicationSelection() {
+        publicationSelectionActive = false
+        playerAreaViews.forEach { it.showPublicationSuitSelection(false) }
+    }
+
+    /**
      * Cancels the current Konkurrenz ausbremsen selection.
      */
     /**
@@ -970,6 +1023,9 @@ class HelloScene(
 
         actionPanel.onKonkurrenzAusbremsenRequested = {
             startKonkurrenzSelection()
+        }
+        actionPanel.onKartenPublizierenRequested = {
+            startPublicationSelection()
         }
 
         rootService.addRefreshable(this)

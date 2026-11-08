@@ -42,11 +42,11 @@ class ActionLogServiceTest {
     }
 
     /**
-     * Tests that multiple actions are stored in chronological order.
-     *
-     * Verifies that all entries remain available in the order
-     * in which they were added.
-     */
+    * Tests that multiple actions are stored in chronological order.
+    *
+    * Verifies that all entries remain available in the order
+    * in which they were added.
+    */
     @Test
     fun testMultipleEntries() {
         val log = ActionLogService()
