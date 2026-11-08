@@ -551,13 +551,45 @@ class HelloScene(
      * Called from the main menu with the entered names.
      * Creates one area per player. The first player starts as the active one (bottom).
      */
+    /**
+     * Called from the main menu with the entered names.
+     * Cleans up the previous game and creates one area per player.
+     * The first player starts as the active one (bottom).
+     */
     fun setPlayerNames(names: List<String>) {
         if (names.size !in 2..4) return
 
-        //Das vorbereitete Spiel vom Service holen
+        // Get the prepared game from the service
         val game = rootService.currentGame ?: return
 
-        /** reset leftovers of the previous game  */
+        resetLeftoversOfPreviousGame()
+
+        // Update both stacks when the game starts.
+        stackView.refresh()
+        refreshDiscardStackView()
+
+        removeOldPlayerAreas()
+
+        seatOrder = seatsFor(names.size)
+        activeIndex = 0
+
+        // At the start of the game, player 1 may see his cards
+        handkartenSichtbar = true
+
+        names.indices.forEach { index ->
+            addPlayerArea(game.faculties[index], index)
+        }
+
+        // The areas were added AFTER the hand cards, so they would be drawn on top of them.
+        // Redrawing the hand puts the cards back on top.
+        refreshHandCardViews()
+    }
+
+    /**
+     * Resets everything on the screen that could still be left over from the last game:
+     * the action menu, the "Bereit" texts, the log, selections and the two strategy cards.
+     */
+    private fun resetLeftoversOfPreviousGame() {
         aktionenButton.isDisabled = false
         actionPanel.pane.isVisible = false
         cancelKonkurrenzSelection()
@@ -568,80 +600,92 @@ class HelloScene(
         protokollPanel.isVisible = false
         removeComponents(strategieKartenViews)
         strategieKartenViews.clear()
-        // Update both stacks when the game starts.
-        stackView.refresh()
-        refreshDiscardStackView()
+    }
 
-        // Remove areas and players of an earlier game, if there are any.
+    /** Removes the areas and players of an earlier game, if there are any. */
+    private fun removeOldPlayerAreas() {
         playerAreaViews.forEach { it.removeFrom(this) }
         playerAreaViews.clear()
         faculties.clear()
+    }
 
-        seatOrder = when (names.size) {
-            2 -> listOf(PlayerAreaPosition.BOTTOM, PlayerAreaPosition.TOP)
+    /**
+     * Returns the seat of every player when HE is active; the other seats follow clockwise.
+     *
+     * @param playerCount number of players (2 to 4)
+     */
+    private fun seatsFor(playerCount: Int): List<PlayerAreaPosition> = when (playerCount) {
+        2 -> listOf(PlayerAreaPosition.BOTTOM, PlayerAreaPosition.TOP)
 
-            3 -> listOf(
-                PlayerAreaPosition.BOTTOM,
-                PlayerAreaPosition.LEFT,
-                PlayerAreaPosition.TOP
-            )
+        3 -> listOf(
+            PlayerAreaPosition.BOTTOM,
+            PlayerAreaPosition.LEFT,
+            PlayerAreaPosition.TOP
+        )
 
-            else -> listOf(
-                PlayerAreaPosition.BOTTOM,
-                PlayerAreaPosition.LEFT,
-                PlayerAreaPosition.TOP,
-                PlayerAreaPosition.RIGHT
-            )
+        else -> listOf(
+            PlayerAreaPosition.BOTTOM,
+            PlayerAreaPosition.LEFT,
+            PlayerAreaPosition.TOP,
+            PlayerAreaPosition.RIGHT
+        )
+    }
+
+    /**
+     * Creates the area of one player, connects its clicks and adds it to the scene.
+     *
+     * @param faculty the real player from the prepared game
+     * @param index position of the player in turn order (0 = first player = active)
+     */
+    private fun addPlayerArea(faculty: Faculty, index: Int) {
+        faculties.add(faculty)
+
+        val playerAreaView = PlayerAreaView(
+            faculty = faculty,
+            position = seatOrder[index],
+            initiallyActive = index == 0,
+            loader = cardImageLoader
+        )
+
+        playerAreaView.onResearchAreaSelected = { opponent, area ->
+            onOpponentAreaClicked(opponent, area)
+        }
+        playerAreaView.onPublicationSuitSelected = { area ->
+            onPublicationAreaClicked(faculty, area)
         }
 
-        activeIndex = 0
+        playerAreaViews.add(playerAreaView)
+        playerAreaView.addTo(this)
+    }
 
-        //beim Spielstart darf Spieler 1 seine Karten sehen
-        handkartenSichtbar = true
+    /**
+     * Handles a click on an opponent's research stack.
+     * Opens the confirmation for Konkurrenz ausbremsen, but only while the player
+     * is selecting a target and only for a non-empty stack.
+     */
+    private fun onOpponentAreaClicked(opponent: Faculty, area: ResearchArea) {
+        if (!konkurrenzSelectionActive) return
 
-        names.forEachIndexed { index, _ ->
-
-            //Den echten Spieler aus dem vorbereiteten Spiel nehmen
-            val faculty = game.faculties[index]
-            faculties.add(faculty)
-
-            val playerAreaView = PlayerAreaView(
-                faculty =faculty,
-                position =seatOrder[index],
-                initiallyActive =index == 0,
-                loader =cardImageLoader
-            )
-
-            // Detects when the player selects an opponent's research stack
-            // and shows the confirmation dialog for Konkurrenz ausbremsen.
-            // Opens the confirmation only for a non-empty opponent research stack.
-            playerAreaView.onResearchAreaSelected = { opponent, area ->
-                if (konkurrenzSelectionActive) {
-                    if (opponent.researchActivity.getValue(area).isEmpty()) {
-                        actionPanel.meldeFehler("Dieser Forschungsstapel ist leer.")
-                    } else {
-                        showKonkurrenzConfirmation(opponent, area)
-                    }
-                }
-            }
-            playerAreaView.onPublicationSuitSelected = { area ->
-                if (publicationSelectionActive) {
-                    if (faculty.researchActivity.getValue(area).isEmpty()) {
-                        actionPanel.meldeFehler("Dieser Forschungsstapel ist leer.")
-                    } else {
-                        cancelPublicationSelection()
-                        rootService.playerActionService.kartePublizieren(area)
-                    }
-                }
-            }
-
-            playerAreaViews.add(playerAreaView)
-            playerAreaView.addTo(this)
+        if (opponent.researchActivity.getValue(area).isEmpty()) {
+            actionPanel.meldeFehler("Dieser Forschungsstapel ist leer.")
+        } else {
+            showKonkurrenzConfirmation(opponent, area)
         }
+    }
 
-        // The areas were added AFTER the hand cards, so they would be drawn on top of them.
-        // Redrawing the hand puts the cards back on top.
-        refreshHandCardViews()
+    /**
+     * Handles a click on a research stack while the player chooses which area to publish.
+     * Publishes only from a non-empty stack.
+     */
+    private fun onPublicationAreaClicked(faculty: Faculty, area: ResearchArea) {
+        if (!publicationSelectionActive) return
+
+        if (faculty.researchActivity.getValue(area).isEmpty()) {
+            actionPanel.meldeFehler("Dieser Forschungsstapel ist leer.")
+        } else {
+            cancelPublicationSelection()
+            rootService.playerActionService.kartePublizieren(area)
+        }
     }
 
 
