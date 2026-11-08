@@ -8,8 +8,22 @@ import entity.ResearchCard
 import entity.ResearchTopic
 import kotlin.test.*
 
+/**
+ * Tests the handling of invalid player actions.
+ *
+ * Verifies that invalid actions are rejected, appropriate error
+ * messages are displayed, and the game state remains unchanged.
+ * Also checks that players can continue after an invalid action.
+ */
 class UnerlaubteAktionTest {
 
+    /**
+     * Creates a test game with two players.
+     *
+     * Registers the game in RootService.
+     *
+     * @return a pair containing the root service and the created game
+     */
     private fun createGame(): Pair<RootService, FacultyGame> {
         val rootService = RootService()
         val game = FacultyGame()
@@ -21,17 +35,31 @@ class UnerlaubteAktionTest {
         return Pair(rootService, game)
     }
 
+    /**
+     * Records error messages sent through the Refreshable interface.
+     *
+     * Used to verify that invalid actions notify the GUI
+     * with an appropriate error message.
+     */
     private class ErrorRecorder : Refreshable {
         var message: String? = null
 
+        /**
+         * Stores the received error message for verification.
+         *
+         * @param message the error message reported by the service
+         */
         override fun meldeFehler(message: String) {
             this.message = message
         }
     }
 
     /**
-     * Prüft, dass eine Aktion bei fehlenden Aktionspunkten
-     * abgelehnt wird und der Spielzustand unverändert bleibt.
+     * Tests that an action is rejected when the player
+     * has insufficient action points.
+     *
+     * Verifies that an error message is generated and
+     * the player's hand, action points, and draw stack remain unchanged.
      */
     @Test
     fun testNotEnoughActionPoints() {
@@ -58,8 +86,11 @@ class UnerlaubteAktionTest {
     }
 
     /**
-     * Prüft, dass ein Spieler nach einer unerlaubten Aktion
-     * weiterspielen kann, sobald genügend Aktionspunkte vorhanden sind.
+     * Tests that a player can perform an action successfully
+     * after a previous attempt was rejected.
+     *
+     * Verifies that the action succeeds once sufficient
+     * action points become available.
      */
     @Test
     fun testPlayerCanContinueAfterError() {
@@ -94,8 +125,11 @@ class UnerlaubteAktionTest {
     }
 
     /**
-     * Prüft, dass eine Karte, die sich nicht auf der Hand befindet,
-     * nicht abgeworfen werden kann und der Spielzustand unverändert bleibt.
+     * Tests that a card cannot be discarded if it is not
+     * present in the current player's hand.
+     *
+     * Verifies that an IllegalArgumentException is thrown
+     * and the game state remains unchanged.
      */
     @Test
     fun testDiscardCardNotInHand() {
@@ -130,5 +164,4 @@ class UnerlaubteAktionTest {
         assertTrue(game.discardStack.isEmpty())
         assertEquals(2, faculty.actionPoints)
     }
-
 }

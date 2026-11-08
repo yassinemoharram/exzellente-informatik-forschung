@@ -12,8 +12,15 @@ import tools.aqua.bgw.visual.ColorVisual
 import entity.ResearchCard
 
 /**
- * Zeigt das grüne Aktionsmenü links neben dem Spieler an.
- * Hier kann der Spieler auswählen, was er in seinem Zug machen möchte.
+ * Displays the action menu for the current player.
+ *
+ * Provides buttons for performing game actions and displays
+ * feedback messages when an action succeeds or fails.
+ *
+ * @param rootService provides access to the game services
+ * @param getSelectedCard returns the currently selected hand card
+ * @param zeigeStrategieKarten displays the cards for the strategy adjustment action
+ * @param getSelectedLiteratureIndex returns the selected central literature index
  */
 class ActionPanel(
     private val rootService: RootService,
