@@ -1,6 +1,8 @@
+
 package service
 
 import entity.FacultyGame
+
 /**
  * Central service for managing the game services.
  */
@@ -17,8 +19,10 @@ class RootService {
     var currentGame: FacultyGame? = null
 
     /**
-     * Register a refreshable with all services
-      */
+     * Registers a refreshable with all game services.
+     *
+     * @param newRefreshable the refreshable to register
+     */
     fun addRefreshable(newRefreshable: Refreshable) {
         gameService.addRefreshable(newRefreshable)
         playerActionService.addRefreshable(newRefreshable)
@@ -26,8 +30,10 @@ class RootService {
     }
 
     /**
-     * Register multiple refreshables
-      */
+     * Registers multiple refreshables with all game services.
+     *
+     * @param newRefreshables the refreshables to register
+     */
     fun addRefreshables(vararg newRefreshables: Refreshable) {
         newRefreshables.forEach { addRefreshable(it) }
     }

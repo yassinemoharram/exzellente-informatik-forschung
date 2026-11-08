@@ -24,9 +24,16 @@ class PlayerActionService(
     }
 
     /**
-     * US-13: Literatur nutzen.
-     * Legt eine Karte aus der zentralen Literatur auf den passenden
-     * Forschungsstapel. Kostet 2 Aktionspunkte.
+     * Executes the "Use Literature" action (US-13).
+     *
+     * Removes the selected card from the central literature
+     * and places it on the current player's corresponding research stack.
+     * The action costs two action points and updates the GUI.
+     *
+     * @param index the index of the selected card in the central literature
+     * @throws IllegalStateException if no game is active
+     * @throws IllegalArgumentException if the index is invalid
+     *         or the player has insufficient action points
      */
     fun useLiterature(index: Int) {
         // Keine andere Aktion während Strategie anpassen.
@@ -84,6 +91,10 @@ class PlayerActionService(
 
         faculty.handCards.remove(card)
         game.discardStack.push(card)
+
+        onAllRefreshables {
+            refreshAfterDiscardStackChanged()
+        }
     }
 
     /**
@@ -132,6 +143,7 @@ class PlayerActionService(
         )
 
         onAllRefreshables {
+            refreshAfterDiscardStackChanged()
             refreshAfterKonkurrenzAusbremsen()
         }
     }
@@ -197,13 +209,23 @@ class PlayerActionService(
         // Handkarten aktualisieren.
         onAllRefreshables {
             refreshHandCardViews()
+            refreshAfterDrawStackChanged()
         }
     }
 
     /**
-     * US-5: Forschung vorantreiben.
-     * Legt eine Handkarte auf den passenden Forschungsstapel,
-     * aktualisiert die zentrale Literatur und kostet 1 AP.
+     * Executes the "Advance Research" action (US-5).
+     *
+     * Moves the selected hand card to the corresponding research stack
+     * and deducts one action point.
+     * Updates the central literature with a card from the draw stack,
+     * starts the endgame when the last card is drawn,
+     * records the action in the log, and refreshes the GUI.
+     *
+     * @param card the research card selected from the player's hand
+     * @throws IllegalStateException if no game is active
+     * @throws IllegalArgumentException if the player has insufficient
+     *         action points or the card is not in their hand
      */
     fun advanceResearch(card: ResearchCard) {
         val game = checkNotNull(rootService.currentGame) {
@@ -225,8 +247,11 @@ class PlayerActionService(
         faculty.addResearch(card)
 
         // Zentrale Literatur mit einer Karte vom Nachziehstapel ergänzen.
+        var drawStackChanged = false
+        var discardStackChanged = false
         if (game.drawStack.isNotEmpty()) {
             val newCard = game.drawStack.pop()
+            drawStackChanged = true
 
             // Endphase starten, wenn die letzte Karte gezogen wurde.
             if (game.drawStack.isEmpty() && game.endgameTurnsLeft == -1) {
@@ -235,7 +260,8 @@ class PlayerActionService(
 
             // Maximal 6 Karten: älteste Karte zuerst entfernen.
             if (game.centralLiterature.size >= 6) {
-                game.centralLiterature.removeAt(0)
+                game.discardStack.push(game.centralLiterature.removeAt(0))
+                discardStackChanged = true
             }
 
             game.centralLiterature.add(newCard)
@@ -253,6 +279,12 @@ class PlayerActionService(
         onAllRefreshables {
             refreshHandCardViews()
             refreshLiteratureCards()
+            if (discardStackChanged) {
+                refreshAfterDiscardStackChanged()
+            }
+            if (drawStackChanged) {
+                refreshAfterDrawStackChanged()
+            }
             refreshAfterActionPointsChanged()
             refreshAfterKonkurrenzAusbremsen()
         }
@@ -386,7 +418,8 @@ class PlayerActionService(
         }
 
         // Ausgewählte Handkarte abwerfen.
-        discardCard(handkarte)
+        faculty.handCards.remove(handkarte)
+        game.discardStack.push(handkarte)
 
         // Zwei Karten ziehen.
         val karte1 = game.drawStack.pop()
@@ -400,6 +433,8 @@ class PlayerActionService(
         // Handkarten aktualisieren.
         onAllRefreshables {
             refreshHandCardViews()
+            refreshAfterDrawStackChanged()
+            refreshAfterDiscardStackChanged()
         }
 
         // Gezeichnete Karten für die GUI zurückgeben.
@@ -479,6 +514,7 @@ class PlayerActionService(
         // Handkarten aktualisieren.
         onAllRefreshables {
             refreshHandCardViews()
+            refreshAfterDiscardStackChanged()
         }
 
         return true

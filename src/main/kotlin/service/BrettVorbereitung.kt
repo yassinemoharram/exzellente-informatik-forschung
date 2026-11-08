@@ -8,16 +8,16 @@ import entity.ResearchTopic
 
 
 
-
+/*Diese Funktion bereitet das Spielbrett vor, indem es die Handkarten austeilt, das Deck vorbereitet,
+die alten Daten zurück setzt, und das board zurück setzt*/
 class  BrettVorbereitung {
     val facultyGame = FacultyGame() 
-
+    /**wenn die liste der Spielernamen leer ist, wird eine Ausnahme ausgelöst.*/
     fun prepareBoard(playerNames: List<String>) { 
         require(playerNames.isNotEmpty()) {
-            /**wenn die liste der Spielernamen leer ist, wird eine Ausnahme ausgelöst.*/
             "At least one player name is required." 
         } 
-
+        /*Board zurücksetzen */
         clearStates(facultyGame)
 
         require(playerNames.size * 5 <= ResearchArea.entries.size * ResearchTopic.entries.size) { 
@@ -47,11 +47,11 @@ class  BrettVorbereitung {
         }
 
     }
-    
-    fun clearStates(facultyGame: FacultyGame) {
-        /**Leert die Zustände des Spiels, um ein neues Spiel zu starten.
+     /**Leert die Zustände des Spiels, um ein neues Spiel zu starten.
          * Setzt den Zugbeginn auf die erste Fakultät zurück
          * Markiert dass das Endspiel noch nicht begonnen hat*/
+    fun clearStates(facultyGame: FacultyGame) {
+       
         facultyGame.drawStack.clear()
         facultyGame.discardStack.clear() 
         facultyGame.centralLiterature.clear() 

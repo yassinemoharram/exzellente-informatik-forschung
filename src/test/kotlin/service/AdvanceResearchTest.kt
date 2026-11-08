@@ -1,5 +1,4 @@
 
-
 package service
 
 import entity.Faculty
@@ -10,8 +9,19 @@ import entity.ResearchTopic
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
+/**
+ * Tests for the "Advance Research" action.
+ *
+ * Verifies successful research actions, invalid operations,
+ * central literature updates, action logging, and endgame behavior.
+ */
 class AdvanceResearchTest {
 
+    /**
+     * Tests that a research card is successfully moved from the
+     * player's hand to the corresponding research stack.
+     * Verifies that exactly one action point is deducted.
+     */
     @Test
     fun testAdvanceResearchSuccessfully() {
         val rootService = RootService()
@@ -43,6 +53,12 @@ class AdvanceResearchTest {
         assertEquals(1, faculty.actionPoints)
     }
 
+    /**
+     * Tests that advancing research is rejected when the player
+     * has no action points remaining.
+     * Verifies that an IllegalArgumentException is thrown and
+     * the player's hand and research stacks remain unchanged.
+     */
     @Test
     fun testNotEnoughActionPoints() {
         val rootService = RootService()
@@ -71,6 +87,12 @@ class AdvanceResearchTest {
         )
     }
 
+    /**
+     * Tests that a player cannot advance research using a card
+     * that is not present in their hand.
+     * Verifies that the action is rejected without changing
+     * the player's action points or research stacks.
+     */
     @Test
     fun testCardNotInHand() {
         val rootService = RootService()
@@ -96,6 +118,10 @@ class AdvanceResearchTest {
         )
     }
 
+    /**
+     * Tests that advancing research without an active game
+     * throws an IllegalStateException.
+     */
     @Test
     fun testNoGameStarted() {
         val rootService = RootService()
@@ -110,6 +136,11 @@ class AdvanceResearchTest {
         }
     }
 
+    /**
+     * Tests that advancing research draws a new card from
+     * the draw stack and adds it to the central literature.
+     * Verifies that the drawn card is removed from the draw stack.
+     */
     @Test
     fun testCentralLiteratureGetsNewCard() {
         val rootService = RootService()
@@ -138,6 +169,12 @@ class AdvanceResearchTest {
         assertSame(newCard, game.centralLiterature[0])
     }
 
+    /**
+     * Tests that the central literature contains at most six cards.
+     * Verifies that the oldest card is removed when a new card
+     * is added to an already full central literature.
+     * The remaining cards must preserve their original order.
+     */
     @Test
     fun testCentralLiteratureMaximumSixCards() {
         val rootService = RootService()
@@ -171,6 +208,8 @@ class AdvanceResearchTest {
 
         // Das ursprüngliche erste Kartenobjekt wurde entfernt.
         assertFalse(game.centralLiterature.any { it === oldCards[0] })
+        assertSame(oldCards[0], game.discardStack.peek())
+        assertEquals(1, game.discardStack.size)
 
         // Die bisherige zweite Karte ist jetzt die erste.
         assertSame(oldCards[1], game.centralLiterature[0])
@@ -179,6 +218,12 @@ class AdvanceResearchTest {
         assertSame(newCard, game.centralLiterature.last())
     }
 
+    /**
+     * Tests that successfully advancing research creates
+     * an entry in the action log.
+     * Verifies that the entry contains the player's name
+     * and the performed action.
+     */
     @Test
     fun testActionIsLogged() {
         val rootService = RootService()
@@ -203,6 +248,11 @@ class AdvanceResearchTest {
         assertTrue(entries[0].contains("Forschung vorangetrieben"))
     }
 
+    /**
+     * Tests that drawing the last card starts the endgame.
+     * Verifies that the last card is added to the central literature
+     * and that one additional turn remains in a two-player game.
+     */
     @Test
     fun testLastDrawCardStartsEndgame() {
         val rootService = RootService()

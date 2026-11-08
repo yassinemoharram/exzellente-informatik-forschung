@@ -37,6 +37,17 @@ class NeueIdeenGewinnenTest {
     @Test
     fun testNeueIdeenGewinnen() {
         val card = ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
+        var drawStackRefreshes = 0
+        var discardStackRefreshes = 0
+        rootService.addRefreshable(object : Refreshable {
+            override fun refreshAfterDrawStackChanged() {
+                drawStackRefreshes++
+            }
+
+            override fun refreshAfterDiscardStackChanged() {
+                discardStackRefreshes++
+            }
+        })
 
         //Eine Testkarte auf den Nachziehstapel legen
         game.drawStack.push(card)
@@ -54,6 +65,8 @@ class NeueIdeenGewinnenTest {
 
         // Kontrolliert ob eine Karte vom Nachziehstapel genommen wurde(vorher 1 Karte=> jetzt 0)
         assertTrue(game.drawStack.isEmpty())
+        assertEquals(1, drawStackRefreshes)
+        assertEquals(0, discardStackRefreshes)
 
         //Prüfen, ob die erfolgreiche Aktion im Textprotokoll steht
         assertEquals(
