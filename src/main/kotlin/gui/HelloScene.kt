@@ -557,6 +557,17 @@ class HelloScene(
         //Das vorbereitete Spiel vom Service holen
         val game = rootService.currentGame ?: return
 
+        /** reset leftovers of the previous game  */
+        aktionenButton.isDisabled = false
+        actionPanel.pane.isVisible = false
+        cancelKonkurrenzSelection()
+        spielerwechselLaeuft = false
+        bereitHinweis.isVisible = false
+        bereitErklaerung.isVisible = false
+        bereitButton.isVisible = false
+        protokollPanel.isVisible = false
+        removeComponents(strategieKartenViews)
+        strategieKartenViews.clear()
         // Update both stacks when the game starts.
         stackView.refresh()
         refreshDiscardStackView()
