@@ -3,6 +3,14 @@ package entity
 
 import java.util.Stack
 
+/**
+ * 1 player of the game it is a computer science faculty that does research
+ *
+ * A faculty has a name, action points for its turn, research points, a hand of cards,
+ * four open research stacks (one for each research area) and a pile of published cards
+ *
+ * @property name the name of the faculty, as entered in the start menu
+ */
 class Faculty(val name:String){
     /** die verbleibenden Aktionspunkte des Spielers */
     var actionPoints:Int = 0
@@ -21,11 +29,11 @@ class Faculty(val name:String){
      *
      * @param researchCard die Karte, die abgelegt werden soll
      */
-    fun addResearch(researchCard: ResearchCard):Unit{
+    fun addResearch(researchCard: ResearchCard){
         researchActivity[researchCard.suit]?.push(researchCard)
     }
     /** Resets actionPoints */
-    fun resetActionPoints():Unit{
+    fun resetActionPoints(){
         actionPoints = 2
     }
 }

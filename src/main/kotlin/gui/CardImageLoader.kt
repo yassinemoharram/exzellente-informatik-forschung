@@ -32,7 +32,13 @@ class CardImageLoader {
      */
     val backImage: ImageVisual get() = getImageByCoordinates(2, 4)
 
-
+    /**
+     * Gives the picture of the front side of one card.
+     *
+     * @param suit the research area of the card (decides the row in the image file)
+     * @param value the topic of the card (decides the column in the image file)
+     * @return the picture of exactly this card, 130 x 200 pixels
+     */
     fun frontImageFor(suit: ResearchArea, value: ResearchTopic) =
         getImageByCoordinates(value.column, suit.row)
 

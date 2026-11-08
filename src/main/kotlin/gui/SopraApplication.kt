@@ -15,23 +15,8 @@ class SopraApplication : BoardGameApplication("SoPra Game") {
     private val helloScene = HelloScene(rootService)
     private val resultScene = ResultScene()// US-21
     private val scoreService = ScoreService()
-    /**
-    private val testPlayer1 = Faculty("Player 1")
-    private val testPlayer2 = Faculty("Player 2")
-    private val testPlayer3 = Faculty("Player 3")
 
-    private val testScores = mapOf(
-        testPlayer1 to 24,
-        testPlayer2 to 17,
-        testPlayer3 to 24
-    )
-    private val titleScene = TitleScene {
-        showMenuScene(resultScene)
-        resultScene.showResult(
-            testScores,
-            listOf(testPlayer1, testPlayer3) // tests a tie
-        )
-    }*/
+
     private val mainMenuScene = MainMenuScene(rootService) { names ->
         val preparation = BrettVorbereitung()
         preparation.prepareBoard(names)
@@ -44,6 +29,7 @@ class SopraApplication : BoardGameApplication("SoPra Game") {
         hideMenuScene()
         
     }
+
     private val titleScene = TitleScene {
         showMenuScene(mainMenuScene)
     }
