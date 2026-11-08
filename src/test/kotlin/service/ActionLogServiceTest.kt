@@ -26,6 +26,7 @@ class ActionLogServiceTest {
         )
     }
 
+    /** Prüft, dass Publikationen gemeinsam mit anderen Aktionen im Log erhalten bleiben. */
     @Test
     fun testMultipleEntries() {
         val log = ActionLogService()
@@ -83,5 +84,3 @@ fun testLogAfterMultipleTurns() {
     }
 
 }
-
-

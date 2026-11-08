@@ -19,6 +19,8 @@ interface Refreshable {
 
     fun refreshAfterTurnChanged() {}
 
+    /** Aktualisiert nach einer erfolgreichen Publikation die angezeigten Karten. */
+    fun refreshAfterPublication() {}
 
     fun refreshLiteratureCards() {}
 
@@ -36,4 +38,3 @@ interface Refreshable {
 
 
 }
-

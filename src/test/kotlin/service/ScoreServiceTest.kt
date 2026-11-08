@@ -20,6 +20,7 @@ class ScoreServiceTest {
         return Triple(game, a, b)
     }
 
+    /** Prüft die Mehrheitsboni für die meisten und zweitmeisten Publikationen eines Bereichs. */
     @Test
     fun majorityBonusGoesToMostAndSecondMost() {
         val (game, a, b) = twoPlayers()
@@ -54,6 +55,7 @@ class ScoreServiceTest {
 
         assertEquals(listOf(a, b), winners)
     }
+    /** Prüft den Breitenbonus für Publikationen in allen vier Forschungsbereichen. */
     @Test
     fun breadthBonusForAllFourAreas() {
         val (game, a, _) = twoPlayers()
@@ -63,6 +65,7 @@ class ScoreServiceTest {
         assertEquals(23, scoreService.calculateScores(game)[a])
     }
 
+    /** Prüft den Fokusbonus ab acht Publikationen in einem Forschungsbereich. */
     @Test
     fun focusBonusForEightCardsInOneArea() {
         val (game, a, _) = twoPlayers()
@@ -72,6 +75,7 @@ class ScoreServiceTest {
         assertEquals(9, scoreService.calculateScores(game)[a])
     }
 
+    /** Prüft, dass bei Gleichstand beide Spieler den Mehrheitsbonus erhalten. */
     @Test
     fun tiedForMostBothGetFive() {
         val (game, a, b) = twoPlayers()
