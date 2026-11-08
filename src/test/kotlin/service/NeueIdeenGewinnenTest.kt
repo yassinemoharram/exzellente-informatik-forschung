@@ -109,6 +109,62 @@ class NeueIdeenGewinnenTest {
 
     }
 
+    /**
+     * prüft, dass wenn der Nachziehstapel leer ist, keine Karte gezogen wird
+     */
+    @Test
+    fun testLeererNachziehstapel() {
+        val faculty = game.faculties[0]
+
+        // Fehlermeldung speichern
+        val testRefreshable = FehlerTestRefreshable()
+        rootService.addRefreshable(testRefreshable)
+
+        // Aktion mit leerem Nachziehstapel ausführen
+        rootService.playerActionService.neueIdeenGewinnen()
+
+        // Spieler bekommt keine Karte und verliert keine AP
+        assertTrue(faculty.handCards.isEmpty())
+        assertEquals(2, faculty.actionPoints)
+
+        //die richtige Fehlermeldung prüfen
+        assertEquals("Der Nachziehstapel ist leer.", testRefreshable.fehlermeldung)
+
+    }
+
+    /**
+     * Prüft, dass ohne AP keine Karte gezogen werden darf
+     */
+    @Test
+    fun testOhneAktionspunkte() {
+        val faculty = game.faculties[0]
+
+        // Spieler ist ohne AP
+        faculty.actionPoints = 0
+
+        //nur eiine Karte auf den Nachziehstapel legen
+        val card = ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
+        game.drawStack.push(card)
+
+        // Fehlermeldung speichern
+        val testRefreshable = FehlerTestRefreshable()
+        rootService.addRefreshable(testRefreshable)
+
+        // Aktion ausführen
+        rootService.playerActionService.neueIdeenGewinnen()
+
+        // keine Karte gezogen und AP=0
+        assertTrue(faculty.handCards.isEmpty())
+        assertEquals(0, faculty.actionPoints)
+
+        // Karte bleibt auf dem Nachziehstapel
+        assertEquals(1, game.drawStack.size)
+        assertEquals(card, game.drawStack.peek())
+
+        //die richtige Fehlermeldung prüfen
+        assertEquals("Nicht genug AP vorhanden.", testRefreshable.fehlermeldung)
+
+    }
 
     /**
      *Hilfsklasse für die tests, speichert die Fehlermeldung für unsere Tests

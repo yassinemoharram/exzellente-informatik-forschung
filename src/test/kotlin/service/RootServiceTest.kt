@@ -12,13 +12,17 @@ class RootServiceTest {
 
     private lateinit var rootService: RootService
 
-    // Wird vor jedem Test ausgeführt
+    /**
+     * Wird vor jedem Test ausgeführt
+      */
     @BeforeTest
     fun setUpGame() {
         rootService = RootService()
     }
 
-    //überprüft ob ein einzelnes Refreshable bei GameService und PlayerActionService registriert wird
+    /**
+     * überprüft ob ein einzelnes Refreshable bei GameService und PlayerActionService registriert wird
+     */
     @Test
     fun testRootServiceSingleRefreshable() {
         val testRefreshable = object : Refreshable {}
@@ -40,7 +44,9 @@ class RootServiceTest {
         assertEquals(listOf<Refreshable>(testRefreshable), playerRefreshables)
     }
 
-    //überprüft dasselbe mit 2 Refreshables
+    /**
+     * überprüft dasselbe mit 2 Refreshables
+     */
     @Test
     fun testRootServiceMultiRefreshable() {
         val testRefreshable1 = object : Refreshable {}

@@ -125,10 +125,11 @@ class GameService(
 
 
     /**
-     * Ends the turn using the normal game-flow interface.
+     * Ends the turn using the normal game-flow interface
+     * (Change just returns the finishTurn so it acutally can be usable)
      */
-    fun endTurn() {
-        finishTurn()
+    fun endTurn(): Boolean {
+       return finishTurn()
     }
 
     /** Returns true if the game is finished. */

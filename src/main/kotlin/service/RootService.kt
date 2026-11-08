@@ -1,6 +1,8 @@
+
 package service
 
 import entity.FacultyGame
+
 /**
  * Central service for managing the game services.
  */

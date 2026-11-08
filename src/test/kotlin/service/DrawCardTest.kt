@@ -7,12 +7,18 @@ import entity.ResearchCard
 import entity.ResearchTopic
 import kotlin.test.*
 
+/**
+ * Tests für Karten Ziehen (DrawCard)
+ */
 class DrawCardTest {
 
     private lateinit var rootService: RootService
     private lateinit var game: FacultyGame
 
-    // Vor jedem Test bauen wir ein frisches Spiel mit genau zwei Spielern auf
+    /**
+     * vor jedem Test ein Spiel mit 2 Spielern bauen
+     */
+
     @BeforeTest
     fun setUp() {
         rootService = RootService()
@@ -25,8 +31,10 @@ class DrawCardTest {
 
     }
 
-    // testEmptyStack(): Prüft, dass bei einem leeren Stapel einfach nichts passiert
-    // Die Hand bleibt leer und die letzte Runde startet nicht (weil, Nachziehstapel leer)
+    /**
+     * prüft, dass bei einem leeren Stapel einfach nichts passiert
+     * Die Hand bleibt leer und die letzte Runde startet nicht (weil, Nachziehstapel leer)
+      */
     @Test
     fun testEmptyStack() {
         rootService.gameService.drawCard()
@@ -37,7 +45,10 @@ class DrawCardTest {
         assertEquals(-1, game.endgameTurnsLeft)
     }
 
-    // testDrawCard(): es liegen 2 Karten bereit (Die oberste wird gezogen),aber da noch eine übrig ist, startet die letzte Runde noch nicht
+    /**
+     * es liegen 2 Karten bereit (Die oberste wird gezogen)
+     * aber da noch eine übrig ist, startet die letzte Runde noch nicht
+      */
     @Test
     fun testDrawCard() {
         val card1 = ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
@@ -55,8 +66,10 @@ class DrawCardTest {
         assertEquals(-1, game.endgameTurnsLeft)
     }
 
-    // testLastCard(): hier liegt nur eine einzige Karte auf dem Stapel
-    // Sobald die gezogen wird, ist der Stapel leer und die letzte Runde muss starten
+    /**
+     * hier liegt nur eine einzige Karte auf dem Stapel
+     *sobald die gezogen wird, ist der Stapel leer und die letzte Runde muss starten
+      */
     @Test
     fun testLastCard() {
         val card = ResearchCard(ResearchArea.AI, ResearchTopic.KING)
