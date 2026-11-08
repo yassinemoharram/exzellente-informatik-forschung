@@ -1,6 +1,7 @@
 
 package service
 
+import kotlin.test.BeforeTest
 import entity.ResearchCard
 import entity.ResearchArea
 import entity.ResearchTopic
@@ -12,6 +13,151 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class GameServiceTest {
+
+    private lateinit var rootService: RootService
+    private lateinit var game: FacultyGame
+    private fun card() = ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
+    /** Runs before every test, so each test starts with a fresh game. */
+    @BeforeTest
+    fun setUp() {
+        rootService = RootService()
+        game = FacultyGame()
+    }
+
+    /**
+     * Creates a game with two faculties, sets it as the current game
+     * and gives the first faculty the given action points.
+     */
+    private fun setupGame(rootService: RootService, game: FacultyGame, actionPoints: Int): Faculty {
+        game.faculties.add(Faculty("Spieler 1"))
+        game.faculties.add(Faculty("Spieler 2"))
+        rootService.currentGame = game
+        game.faculties[0].actionPoints = actionPoints
+        return game.faculties[0]
+    }
+
+    /** With 0 AP the turn can always be ended, even if cards are available. */
+    @Test
+    fun canEndTurnWithZeroActionPoints() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        val faculty = setupGame(rootService, game, 0)
+        faculty.handCards.add(card())
+        game.drawStack.push(card())
+
+        assertTrue(rootService.gameService.canEndTurn())
+    }
+    /** With 1 AP, an empty hand and a non-empty draw stack the faculty can still draw. */
+    @Test
+    fun cannotEndTurnWhenDrawIsPossible() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        setupGame(rootService, game, 1)
+        game.drawStack.push(card())
+
+        assertFalse(rootService.gameService.canEndTurn())
+    }
+    /** With 1 AP and a card in hand the faculty can still research or use strategy. */
+    @Test
+    fun cannotEndTurnWhenHandCardCanBePlayed() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        val faculty = setupGame(rootService, game, 1)
+        faculty.handCards.add(card())
+
+        assertFalse(rootService.gameService.canEndTurn())
+    }
+    /** With 1 AP, no hand cards and an empty draw stack nothing is possible. */
+    @Test
+    fun canEndTurnWhenNothingIsPossibleWithOneActionPoint() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        setupGame(rootService, game, 1)
+
+        assertTrue(rootService.gameService.canEndTurn())
+    }
+    /** Literature costs 2 AP, so with only 1 AP it does not block ending the turn. */
+    @Test
+    fun literatureNeedsTwoActionPoints() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        setupGame(rootService, game, 1)
+        game.centralLiterature.add(card())
+
+        assertTrue(rootService.gameService.canEndTurn())
+    }
+    /** With 2 AP and central literature available the faculty can still use literature. */
+    @Test
+    fun cannotEndTurnWhenLiteratureCanBeUsed() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        setupGame(rootService, game, 2)
+        game.centralLiterature.add(card())
+
+        assertFalse(rootService.gameService.canEndTurn())
+    }
+    /** With 2 AP and an opponent that has research activity the faculty can still slow it down. */
+    @Test
+    fun cannotEndTurnWhenOpponentCanBeSlowedDown() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        setupGame(rootService, game, 2)
+        game.faculties[1].researchActivity.getValue(ResearchArea.AI).add(card())
+
+        assertFalse(rootService.gameService.canEndTurn())
+    }
+    /** Slowing down costs 2 AP, so with only 1 AP it does not block ending the turn. */
+    @Test
+    fun slowingDownNeedsTwoActionPoints() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        setupGame(rootService, game, 1)
+        game.faculties[1].researchActivity.getValue(ResearchArea.AI).add(card())
+
+        assertTrue(rootService.gameService.canEndTurn())
+    }
+    /** Only opponents count: the faculty's own research activity cannot be slowed down. */
+    @Test
+    fun ownResearchActivityDoesNotBlockEndingTurn() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        val faculty = setupGame(rootService, game, 2)
+        faculty.researchActivity.getValue(ResearchArea.AI).add(card())
+
+        assertTrue(rootService.gameService.canEndTurn())
+    }
+
+    /** With 2 AP and no possible action at all the turn can be ended. */
+    @Test
+    fun canEndTurnWhenNoActionIsPossibleWithTwoActionPoints() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        setupGame(rootService, game, 2)
+
+        assertTrue(rootService.gameService.canEndTurn())
+    }
+    /** With more than 1 AP a card in hand still lets the faculty play. */
+    @Test
+    fun cannotEndTurnWithHandCardAndTwoActionPoints() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        val faculty = setupGame(rootService, game, 2)
+        faculty.handCards.add(card())
+
+        assertFalse(rootService.gameService.canEndTurn())
+    }
+
+    /** With more than 1 AP the faculty can still draw. */
+    @Test
+    fun cannotEndTurnWhenDrawIsPossibleWithTwoActionPoints() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        setupGame(rootService, game, 2)
+        game.drawStack.push(card())
+
+        assertFalse(rootService.gameService.canEndTurn())
+    }
+
 
     @Test
     fun testEndgameNotStarted() {
