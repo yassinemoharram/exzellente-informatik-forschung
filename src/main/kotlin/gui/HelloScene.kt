@@ -192,6 +192,19 @@ class HelloScene(
         }
     }
 
+    /** Instructs the player to select an opponent's research stack. */
+    private val konkurrenzInstructionLabel = Label(
+        posX = 650,
+        posY = 350,
+        width = 620,
+        height = 50,
+        text = "Wähle einen Forschungsstapel eines Gegners aus.",
+        font = Font(size = 22, color = Color.WHITE),
+        alignment = Alignment.CENTER
+    ).apply {
+        isVisible = false
+    }
+
     // Displays the remaining action points of the current player
     private val actionPointsLabel = Label(
         posX = 1620,
@@ -873,6 +886,7 @@ class HelloScene(
         opponent: Faculty,
         area: ResearchArea
     ) {
+        konkurrenzInstructionLabel.isVisible = false
         konkurrenzMessage.text =
             "Oberste Karte von $area abwerfen?"
 
@@ -921,6 +935,7 @@ class HelloScene(
         }
 
         konkurrenzSelectionActive = true
+        konkurrenzInstructionLabel.isVisible = true
     }
 
     /**
@@ -967,6 +982,7 @@ class HelloScene(
      * Cancels the opponent selection and restores the action controls.
      */
     private fun cancelKonkurrenzSelection() {
+        konkurrenzInstructionLabel.isVisible = false
         konkurrenzSelectionActive = false
         konkurrenzDialog.isVisible = false
         aktionenButton.isDisabled = false
@@ -1007,6 +1023,12 @@ class HelloScene(
         //Aktionsmenü und Knopf auf dem Spielfeld anzeigen
         addComponents(actionPanel.pane)
         addComponents(aktionenButton)
+
+        // Add the instruction label for selecting an opponent's research stack.
+        addComponents(konkurrenzInstructionLabel)
+
+
+
         // Protokollfeld vorbereiten
         protokollPanel.addAll(
             protokollTitel,
