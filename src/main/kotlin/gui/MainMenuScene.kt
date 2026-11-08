@@ -1,7 +1,6 @@
 package gui
 
 import service.Refreshable
-import service.RootService
 import tools.aqua.bgw.components.layoutviews.Pane
 import tools.aqua.bgw.components.uicomponents.Button
 import tools.aqua.bgw.components.uicomponents.Label
@@ -30,49 +29,11 @@ import tools.aqua.bgw.visual.ImageVisual
  * [onStartClicked] receives the player names in their chosen order.
  * SopraApplication handles game preparation and changes to the game scene.
  *
- * @param rootService retained for the existing application and Refreshable setup
  * @param onStartClicked callback that receives the validated names in turn order
  */
 class MainMenuScene(
-    private val rootService: RootService,
     private val onStartClicked: (List<String>) -> Unit
 ) : MenuScene(width = 1920, height = 1080), Refreshable {
-
-    private companion object {
-        const val MIN_PLAYERS = 2
-        const val MAX_PLAYERS = 4
-        const val MAX_NAME_LENGTH = 12
-
-        /** Position and size of the setup panel on the 1920×1080 screen. */
-        const val PANEL_WIDTH = 910
-        const val PANEL_HEIGHT = 870
-        const val PANEL_X = 140
-        const val PANEL_Y = 110
-
-        /** Player-row positions are relative to the setup panel. */
-        const val ROW_START_Y = 292.0
-        const val ROW_STEP = 88.0
-        const val ROW_BACKGROUND_X = 45
-        const val ROW_BACKGROUND_WIDTH = 810
-        const val ROW_BACKGROUND_HEIGHT = 68
-
-        /** Name fields sit inside the player-row art. */
-        const val INPUT_X = 145
-        const val INPUT_WIDTH = 475
-        const val INPUT_HEIGHT = 52
-
-        /** Reorder buttons sit on the right side of each row. */
-        const val ARROW_UP_X = 665
-        const val ARROW_DOWN_X = 730
-        const val ARROW_WIDTH = 50
-        const val ARROW_HEIGHT = 34
-
-
-        val GOLD = Color(0xE6C779)
-        val PINK = Color(0xFF8298)
-
-        const val FONT_NAME = "JetBrains Mono ExtraBold"
-    }
 
     /**
      * Panel background PNG.
@@ -122,41 +83,6 @@ class MainMenuScene(
             height = ROW_BACKGROUND_HEIGHT,
             visual = ImageVisual("player_row.png")
         )
-    }
-
-    /** Creates a real editable field for one player's name. */
-    private fun createPlayerInput() = TextField(
-        posX = INPUT_X,
-        posY = ROW_START_Y + 8.0,
-        width = INPUT_WIDTH,
-        height = INPUT_HEIGHT,
-        font = Font(20.0, Color(0x151927)),
-        prompt = ""
-    )
-
-    /**
-     * Creates an image-backed reorder button.
-     *
-     * The PNG contains the arrow artwork. This remains a real BGW Button so
-     * its click can move the corresponding player name.
-     *
-     * @param imageName resource filename for the arrow PNG
-     * @param x horizontal position within the panel
-     * @param onClick operation to perform when clicked
-     */
-    private fun createArrowButton(
-        imageName: String,
-        x: Int,
-        onClick: () -> Unit
-    ) = Button(
-        text = "",
-        width = ARROW_WIDTH,
-        height = ARROW_HEIGHT,
-        posX = x,
-        posY = ROW_START_Y + 17.0,
-        visual = ImageVisual(imageName)
-    ).apply {
-        onMouseClicked = { onClick() }
     }
 
     /** Move the name in this row one position earlier in turn order. */
@@ -265,6 +191,79 @@ class MainMenuScene(
             alignment = Alignment.CENTER,
             font = Font(14, GOLD, FONT_NAME)
         )
+    }
+
+    init {
+        // Use the 1920×1080 PNG as the scene background.
+        background = ImageVisual("menu_background.png")
+
+        // Add the panel to the scene. Its PNG supplies the panel artwork.
+        addComponents(contentPanel)
+
+        // Add row artwork first so all labels, fields, and arrows appear above it.
+        contentPanel.addAll(playerRowBackgrounds)
+
+        // Add headings, actions, and feedback labels.
+        contentPanel.addAll(
+
+            playersLabel,
+            addButton,
+            removeButton,
+            shuffleButton,
+            errorLabel,
+            exitButton,
+            startButton
+        )
+
+        // Add row numbers and reorder buttons over their PNG row backgrounds.
+        contentPanel.addAll(playerNumberLabels)
+        contentPanel.addAll(moveUpButtons)
+        contentPanel.addAll(moveDownButtons)
+
+        // Begin with the required minimum of two editable player names.
+        repeat(MIN_PLAYERS) {
+            val input = createPlayerInput()
+            playerInputs.add(input)
+            contentPanel.add(input)
+        }
+
+        // Set initial field positions and hide controls for unused rows.
+        updateLayout()
+    }
+
+    /** Creates a real editable field for one player's name. */
+    private fun createPlayerInput() = TextField(
+        posX = INPUT_X,
+        posY = ROW_START_Y + 8.0,
+        width = INPUT_WIDTH,
+        height = INPUT_HEIGHT,
+        font = Font(20.0, Color(0x151927)),
+        prompt = ""
+    )
+
+    /**
+     * Creates an image-backed reorder button.
+     *
+     * The PNG contains the arrow artwork. This remains a real BGW Button so
+     * its click can move the corresponding player name.
+     *
+     * @param imageName resource filename for the arrow PNG
+     * @param x horizontal position within the panel
+     * @param onClick operation to perform when clicked
+     */
+    private fun createArrowButton(
+        imageName: String,
+        x: Int,
+        onClick: () -> Unit
+    ) = Button(
+        text = "",
+        width = ARROW_WIDTH,
+        height = ARROW_HEIGHT,
+        posX = x,
+        posY = ROW_START_Y + 17.0,
+        visual = ImageVisual(imageName)
+    ).apply {
+        onMouseClicked = { onClick() }
     }
 
     /**
@@ -389,41 +388,39 @@ class MainMenuScene(
         onStartClicked(names)
     }
 
-    init {
-        // Use the 1920×1080 PNG as the scene background.
-        background = ImageVisual("menu_background.png")
+    private companion object {
+        const val MIN_PLAYERS = 2
+        const val MAX_PLAYERS = 4
+        const val MAX_NAME_LENGTH = 12
 
-        // Add the panel to the scene. Its PNG supplies the panel artwork.
-        addComponents(contentPanel)
+        /** Position and size of the setup panel on the 1920×1080 screen. */
+        const val PANEL_WIDTH = 910
+        const val PANEL_HEIGHT = 870
+        const val PANEL_X = 140
+        const val PANEL_Y = 110
 
-        // Add row artwork first so all labels, fields, and arrows appear above it.
-        contentPanel.addAll(playerRowBackgrounds)
+        /** Player-row positions are relative to the setup panel. */
+        const val ROW_START_Y = 292.0
+        const val ROW_STEP = 88.0
+        const val ROW_BACKGROUND_X = 45
+        const val ROW_BACKGROUND_WIDTH = 810
+        const val ROW_BACKGROUND_HEIGHT = 68
 
-        // Add headings, actions, and feedback labels.
-        contentPanel.addAll(
+        /** Name fields sit inside the player-row art. */
+        const val INPUT_X = 145
+        const val INPUT_WIDTH = 475
+        const val INPUT_HEIGHT = 52
 
-            playersLabel,
-            addButton,
-            removeButton,
-            shuffleButton,
-            errorLabel,
-            exitButton,
-            startButton
-        )
+        /** Reorder buttons sit on the right side of each row. */
+        const val ARROW_UP_X = 665
+        const val ARROW_DOWN_X = 730
+        const val ARROW_WIDTH = 50
+        const val ARROW_HEIGHT = 34
 
-        // Add row numbers and reorder buttons over their PNG row backgrounds.
-        contentPanel.addAll(playerNumberLabels)
-        contentPanel.addAll(moveUpButtons)
-        contentPanel.addAll(moveDownButtons)
 
-        // Begin with the required minimum of two editable player names.
-        repeat(MIN_PLAYERS) {
-            val input = createPlayerInput()
-            playerInputs.add(input)
-            contentPanel.add(input)
-        }
+        val GOLD = Color(0xE6C779)
+        val PINK = Color(0xFF8298)
 
-        // Set initial field positions and hide controls for unused rows.
-        updateLayout()
+        const val FONT_NAME = "JetBrains Mono ExtraBold"
     }
 }

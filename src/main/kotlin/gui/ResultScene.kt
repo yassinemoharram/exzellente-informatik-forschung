@@ -33,7 +33,6 @@ import kotlin.random.Random
 class ResultScene : MenuScene(width = 1920, height = 1080) {
 
 
-    private fun img(name: String) = ImageVisual(ASSET_DIR + name)
 
     /** The phases of the show. */
     private enum class Phase { COUNTING, PAUSE, FIREWORKS, DONE }
@@ -167,6 +166,16 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
 
     private val particles = mutableListOf<Particle>()
 
+    init {
+        background = img("background_empty.png")
+        addComponents(resultsPanel,  gameOverBanner)
+
+        addComponents(winnerLabel, exitButton, skipButton, newGameButton)
+    }
+
+    /** Loads an image from the result screen folder. */
+    private fun img(name: String) = ImageVisual(ASSET_DIR + name)
+
 
     /** Public function */
 
@@ -177,21 +186,7 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
             .toSortedMap()
             .filterKeys { it in 1..3 }
 
-        // Put silver left, gold center, and bronze right when all three exist.
-        // If a rank is missing, pack the remaining podiums together.
-        val visualRanks = when {
-            groupsByRank.keys.containsAll(setOf(1, 2, 3)) ->
-                listOf(2, 1, 3)
-
-            groupsByRank.keys == setOf(1, 3) ->
-                listOf(1, 3)
-
-            groupsByRank.keys == setOf(1, 2) ->
-                listOf(2, 1)
-
-            else ->
-                groupsByRank.keys.sorted()
-        }
+        val visualRanks = podiumOrder(groupsByRank.keys)
 
         val gap = -10 // slight overlap makes the blocks look like one podium
         val totalWidth = visualRanks.sumOf { podiumSlots[it - 1].blockW } +
@@ -200,66 +195,102 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
         var currentX = (1080 - totalWidth) / 2
 
         visualRanks.forEach { rank ->
-            val tiedPlayers = groupsByRank.getValue(rank)
-            val slot = podiumSlots[rank - 1]
-            val horizontalShift = currentX - slot.blockX
-
-            val block = Pane<UIComponent>(
-                width = slot.blockW,
-                height = slot.blockH,
-                posX = currentX,
-                posY = slot.blockY,
-                visual = img(slot.blockFile)
-            )
-
-            podiumViews.add(block)
-            addComponents(block)
-
-            // Names are already listed in the winner message above.
-            // Keep the plaque short when several players share a place.
-            val nameText = if (tiedPlayers.size == 1) {
-                tiedPlayers.single().faculty.name
-            } else {
-                "${tiedPlayers.size}-way tie"
-            }
-
-            val labelWidth = (slot.blockW * 0.72).toInt()
-            val podiumTextColor = Color(0x17130D)
-            val podiumFont = "Serif"
-
-            val nameFontSize = when {
-                tiedPlayers.size > 1 -> 21
-                nameText.length > 14 -> 20
-                else -> 24
-            }
-
-            val nameLabel = Label(
-                text = nameText,
-                width = labelWidth,
-                height = 30,
-                posX = slot.nameCenterX + horizontalShift - labelWidth / 2,
-                posY = slot.nameCenterY - 28,
-                alignment = Alignment.CENTER,
-                font = Font(nameFontSize, podiumTextColor, podiumFont)
-            )
-
-            val pointsLabel = Label(
-                text = rowText(0),
-                width = labelWidth,
-                height = 28,
-                posX = slot.pointsCenterX + horizontalShift - labelWidth / 2,
-                posY = slot.nameCenterY + 2,
-                alignment = Alignment.CENTER,
-                font = Font(20, podiumTextColor, podiumFont)
-            )
-
-            podiumNameLabels.add(nameLabel)
-            addComponents(nameLabel, pointsLabel)
-            podiumPointsByRank[rank] = pointsLabel
-
-            currentX += slot.blockW + gap
+            val names = groupsByRank.getValue(rank).map { it.faculty.name }
+            addPodiumBlock(rank, names, currentX)
+            currentX += podiumSlots[rank - 1].blockW + gap
         }
     }
+
+    /**
+     * Decides in which order the podium blocks are shown from left to right.
+     *
+     * Silver is left, gold in the center and bronze right when all three ranks exist.
+     * If a rank is missing, the remaining blocks are packed together.
+     *
+     * @param ranks the ranks that exist (only 1 to 3)
+     * @return the ranks in the order they are drawn
+     */
+    private fun podiumOrder(ranks: Set<Int>): List<Int> = when {
+        ranks.containsAll(setOf(1, 2, 3)) -> listOf(2, 1, 3)
+        ranks == setOf(1, 3) -> listOf(1, 3)
+        ranks == setOf(1, 2) -> listOf(2, 1)
+        else -> ranks.sorted()
+    }
+
+    /**
+     * Creates one podium block with its name label and points label and adds them to the scene.
+     *
+     * @param rank the rank of this block (1 = gold, 2 = silver, 3 = bronze)
+     * @param names the names of the players on this rank (more than one means a tie)
+     * @param x the x position where the block is placed
+     */
+    private fun addPodiumBlock(rank: Int, names: List<String>, x: Int) {
+        val slot = podiumSlots[rank - 1]
+        val shift = x - slot.blockX
+
+        val block = createBlock(slot, x)
+        val nameLabel = createNameLabel(slot, names, shift)
+        val pointsLabel = createPointsLabel(slot, shift)
+
+        podiumViews.add(block)
+        podiumNameLabels.add(nameLabel)
+        podiumPointsByRank[rank] = pointsLabel
+
+        addComponents(block, nameLabel, pointsLabel)
+    }
+
+    /** Creates the podium block image at the given x position. */
+    private fun createBlock(slot: PodiumSlot, x: Int) = Pane<UIComponent>(
+        width = slot.blockW,
+        height = slot.blockH,
+        posX = x,
+        posY = slot.blockY,
+        visual = img(slot.blockFile)
+    )
+
+    /**
+     * Creates the name plaque of a block.
+     * Names are already listed in the winner message above, so the plaque
+     * stays short when several players share a place.
+     */
+    private fun createNameLabel(slot: PodiumSlot, names: List<String>, shift: Int): Label {
+        val text = if (names.size == 1) names.single() else "${names.size}-way tie"
+        val width = labelWidth(slot)
+
+        val fontSize = when {
+            names.size > 1 -> 21
+            text.length > 14 -> 20
+            else -> 24
+        }
+
+        return Label(
+            text = text,
+            width = width,
+            height = 30,
+            posX = slot.nameCenterX + shift - width / 2,
+            posY = slot.nameCenterY - 28,
+            alignment = Alignment.CENTER,
+            font = Font(fontSize, PODIUM_TEXT_COLOR, PODIUM_FONT)
+        )
+    }
+
+    /** Creates the points label of a block. The text is filled in while the points count up. */
+    private fun createPointsLabel(slot: PodiumSlot, shift: Int): Label {
+        val width = labelWidth(slot)
+
+        return Label(
+            text = rowText(0),
+            width = width,
+            height = 28,
+            posX = slot.pointsCenterX + shift - width / 2,
+            posY = slot.nameCenterY + 2,
+            alignment = Alignment.CENTER,
+            font = Font(20, PODIUM_TEXT_COLOR, PODIUM_FONT)
+        )
+    }
+
+    /** Both labels of a block are 72% as wide as the block. */
+    private fun labelWidth(slot: PodiumSlot): Int = (slot.blockW * 0.72).toInt()
     /**
      * Shows the scores (best first) and the winner(s) as a small show
      *
@@ -365,7 +396,7 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
 
         val maxScore = rows.maxOfOrNull { it.points } ?: 0
         /** The common speed limit: it grows from 0 up to the highest score,
-        * fast at the start and slower and slower at the end (ease-out) */
+         * fast at the start and slower and slower at the end (ease-out) */
         val progress = phaseTicks.toDouble() / COUNT_TICKS
         val eased = 1.0 - (1.0 - progress).pow(EASE_POWER)
         val limit = (maxScore * eased).toInt()
@@ -475,7 +506,8 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
             )
 
             particles.add(
-                Particle(view, centerX, centerY, cos(angle) * speed, sin(angle) * speed, PARTICLE_LIFE)
+                Particle(view, centerX, centerY, cos(angle) * speed,
+                    sin(angle) * speed, PARTICLE_LIFE)
             )
             addComponents(view)
         }
@@ -536,12 +568,6 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
         scoreLabels[i].text = rowText(value)
         podiumPointsByRank[rows[i].rank]?.text = rowText(value)
     }
-    init {
-        background = img("background_empty.png")
-        addComponents(resultsPanel,  gameOverBanner)
-
-        addComponents(winnerLabel, exitButton, skipButton, newGameButton)
-    }
     private companion object {
 
 
@@ -558,7 +584,8 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
         const val PARTICLE_LIFE = 40                  /** ticks until a particle has faded away */
         const val GRAVITY = 0.25                      /** makes the particles fall down a bit */
         val FIREWORK_COLORS = listOf(
-                Color(0xFF5555), Color(0xFFE132), Color(0x55FF88), Color(0x55AAFF), Color(0xFF66FF)
+                Color(0xFF5555), Color(0xFFE132), Color(0x55FF88),
+                Color(0x55AAFF), Color(0xFF66FF)
 
 
             )
@@ -569,7 +596,8 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
 
         /** Folder of the images inside src/main/resources */
         const val ASSET_DIR = "result_screen_assets/"
-
+        val PODIUM_TEXT_COLOR = Color(0x17130D)
+        const val PODIUM_FONT = "Serif"
         /** The four result rows: the picture and its y position. */
         val ROW_IMAGES = listOf(
             "result_row_gold_highlight.png", "result_row_silver.png",

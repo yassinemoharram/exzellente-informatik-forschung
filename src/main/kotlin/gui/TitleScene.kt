@@ -6,7 +6,6 @@ import tools.aqua.bgw.components.uicomponents.UIComponent
 import tools.aqua.bgw.core.MenuScene
 import tools.aqua.bgw.visual.ColorVisual
 import tools.aqua.bgw.visual.ImageVisual
-import tools.aqua.bgw.animation.DelayAnimation
 
 /**
  * Displays the title-screen image and a clickable area over its PLAY graphic.
@@ -44,16 +43,16 @@ class TitleScene(
     /** Prevents multiple clicks from opening the next screen more than once. */
     private var waitingForClick = true
 
+    init {
+        titleBackground.add(playButton)
+        addComponents(titleBackground)
+    }
+
     /** Opens the main menu once. */
     private fun proceed() {
         if (!waitingForClick) return
 
         waitingForClick = false
         onStart()
-    }
-
-    init {
-        titleBackground.add(playButton)
-        addComponents(titleBackground)
     }
 }

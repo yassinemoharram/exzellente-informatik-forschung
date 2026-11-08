@@ -46,68 +46,11 @@ class PlayerAreaView(
     private val loader: CardImageLoader     //gives us the card pictures
 ) {
 
-    // Constants
+    /** Constants*/
 
-    private companion object {
-        const val AREA_WIDTH = 1040
-        const val AREA_HEIGHT = 410
 
-        const val ACTIVE_SCALE = 1.0
-        const val INACTIVE_SCALE = 0.55
 
-        val LABEL_GOLD = Color(0xE6C779)
-
-        //Research stacks
-        const val STACK_WIDTH = 130
-        const val STACK_HEIGHT = 200
-        const val STACK_GAP = 5
-        const val STACKS_START_X = 30
-        const val STACKS_Y = 50
-
-        //Publish area
-        const val PUBLISH_X = 638
-        const val PUBLISH_WIDTH = 370
-
-        //Published cards: laid out in a row, overlapping, so every card stays visible
-        const val PUBLISH_CARD_WIDTH = 130
-        const val PUBLISH_CARD_HEIGHT = 200
-        const val PUBLISH_MAX_STEP = 40
-
-        //Face down hand of inactive players (small backs in a row below the stacks)
-        const val HIDDEN_CARD_WIDTH = 65
-        const val HIDDEN_CARD_HEIGHT = 100
-        const val HIDDEN_CARD_STEP = 60
-        const val HIDDEN_HAND_Y = 270
-
-        //CENTER point of every seat on the 1920 x 1080 screen.
-        val SEAT_CENTERS = mapOf(
-            PlayerAreaPosition.BOTTOM to Pair(960.0, 855.0),
-            PlayerAreaPosition.TOP to Pair(960.0, 127.0),
-            PlayerAreaPosition.LEFT to Pair(295.0, 380.0),
-            PlayerAreaPosition.RIGHT to Pair(1625.0, 380.0)
-        )
-
-        //Colors
-        val BORDER_INACTIVE = ColorVisual(36, 47, 73)
-        val BORDER_ACTIVE = ColorVisual(255, 142, 76)
-        val SLOT_VISUAL = ColorVisual(255, 255, 255, 40)
-        val INNER_PANEL = ColorVisual(14, 22, 40, 225)
-
-        /** Where the top-left corner of the (unscaled) pane must be so its CENTER is on the seat. */
-        fun topLeft(seat: PlayerAreaPosition): Pair<Double, Double> {
-            val center = SEAT_CENTERS.getValue(seat)
-            return Pair(
-                center.first - AREA_WIDTH / 2.0,
-                center.second - AREA_HEIGHT / 2.0
-            )
-        }
-
-        /** Big when active, small when not. */
-        fun scaleFor(isActive: Boolean): Double =
-            if (isActive) ACTIVE_SCALE else INACTIVE_SCALE
-    }
-
-    private var displayedName = faculty.name
+    private val displayedName = faculty.name
     private var isActive = initiallyActive
 
     //The container: everything below lives inside it
@@ -357,4 +300,62 @@ class PlayerAreaView(
             ResearchArea.SE -> "SE"
             ResearchArea.THEORETICAL -> "Theoretical"
         }
+    private companion object {
+        const val AREA_WIDTH = 1040
+        const val AREA_HEIGHT = 410
+
+        const val ACTIVE_SCALE = 1.0
+        const val INACTIVE_SCALE = 0.55
+
+        val LABEL_GOLD = Color(0xE6C779)
+
+        //Research stacks
+        const val STACK_WIDTH = 130
+        const val STACK_HEIGHT = 200
+        const val STACK_GAP = 5
+        const val STACKS_START_X = 30
+        const val STACKS_Y = 50
+
+        //Publish area
+        const val PUBLISH_X = 638
+        const val PUBLISH_WIDTH = 370
+
+        //Published cards: laid out in a row, overlapping, so every card stays visible
+        const val PUBLISH_CARD_WIDTH = 130
+        const val PUBLISH_CARD_HEIGHT = 200
+        const val PUBLISH_MAX_STEP = 40
+
+        //Face down hand of inactive players (small backs in a row below the stacks)
+        const val HIDDEN_CARD_WIDTH = 65
+        const val HIDDEN_CARD_HEIGHT = 100
+        const val HIDDEN_CARD_STEP = 60
+        const val HIDDEN_HAND_Y = 270
+
+        //CENTER point of every seat on the 1920 x 1080 screen.
+        val SEAT_CENTERS = mapOf(
+            PlayerAreaPosition.BOTTOM to Pair(960.0, 855.0),
+            PlayerAreaPosition.TOP to Pair(960.0, 127.0),
+            PlayerAreaPosition.LEFT to Pair(295.0, 380.0),
+            PlayerAreaPosition.RIGHT to Pair(1625.0, 380.0)
+        )
+
+        //Colors
+        val BORDER_INACTIVE = ColorVisual(36, 47, 73)
+        val BORDER_ACTIVE = ColorVisual(255, 142, 76)
+        val SLOT_VISUAL = ColorVisual(255, 255, 255, 40)
+        val INNER_PANEL = ColorVisual(14, 22, 40, 225)
+
+        /** Where the top-left corner of the (unscaled) pane must be so its CENTER is on the seat. */
+        fun topLeft(seat: PlayerAreaPosition): Pair<Double, Double> {
+            val center = SEAT_CENTERS.getValue(seat)
+            return Pair(
+                center.first - AREA_WIDTH / 2.0,
+                center.second - AREA_HEIGHT / 2.0
+            )
+        }
+
+        /** Big when active, small when not. */
+        fun scaleFor(isActive: Boolean): Double =
+            if (isActive) ACTIVE_SCALE else INACTIVE_SCALE
+    }
 }

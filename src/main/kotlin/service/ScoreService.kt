@@ -3,6 +3,22 @@ package service
 import entity.Faculty
 import entity.FacultyGame
 import entity.ResearchArea
+/**
+ * Calculates the final scores of a finished game and finds the winner(s).
+ *
+ * The score of a faculty is made up of:
+ * - the research points it collected by publishing,
+ * - a majority bonus for every research area (most / second most published cards),
+ * - a breadth bonus for publishing in all four research areas,
+ * - a focus bonus for publishing many cards in one research area,
+ * - an open research bonus for every card still lying on its research stacks.
+ *
+ * The service only reads the game and changes nothing in it. The bonus values are
+ * defined in one place, in the companion object.
+ *
+ * @see calculateScores
+ * @see getWinners
+ */
 class ScoreService {
 
 
