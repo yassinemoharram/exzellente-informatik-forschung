@@ -238,6 +238,43 @@ class HelloScene(
         alignment = Alignment.CENTER
     )
 
+    /** Confirmation dialog for Konkurrenz ausbremsen. */
+    private val konkurrenzDialog = Pane<ComponentView>(
+        posX = 720,
+        posY = 220,
+        width = 480,
+        height = 170
+    ).apply {
+        visual = ColorVisual(r = 235, g = 245, b = 225)
+        isVisible = false
+    }
+
+    private val konkurrenzMessage = Label(
+        posX = 20,
+        posY = 15,
+        width = 440,
+        height = 75,
+        text = "",
+        alignment = Alignment.CENTER,
+        font = Font(size = 18)
+    )
+
+    private val abbrechenButton = Button(
+        posX = 30,
+        posY = 105,
+        width = 190,
+        height = 45,
+        text = "Abbrechen"
+    )
+
+    private val bestaetigenButton = Button(
+        posX = 260,
+        posY = 105,
+        width = 190,
+        height = 45,
+        text = "Bestätigen"
+    )
+
     //zeigt welcher Spieler als Nächstes dran ist
     private val bereitHinweis = Label(
         posX = 610,
@@ -843,42 +880,7 @@ class HelloScene(
 
     }*/
 
-    /** Confirmation dialog for Konkurrenz ausbremsen. */
-    private val konkurrenzDialog = Pane<ComponentView>(
-        posX = 720,
-        posY = 220,
-        width = 480,
-        height = 170
-    ).apply {
-        visual = ColorVisual(235, 245, 225)
-        isVisible = false
-    }
 
-    private val konkurrenzMessage = Label(
-        posX = 20,
-        posY = 15,
-        width = 440,
-        height = 75,
-        text = "",
-        alignment = Alignment.CENTER,
-        font = Font(18)
-    )
-
-    private val abbrechenButton = Button(
-        posX = 30,
-        posY = 105,
-        width = 190,
-        height = 45,
-        text = "Abbrechen"
-    )
-
-    private val bestaetigenButton = Button(
-        posX = 260,
-        posY = 105,
-        width = 190,
-        height = 45,
-        text = "Bestätigen"
-    )
 
     /** Shows a confirmation dialog before discarding an opponent's research card. */
     /** Shows a confirmation dialog before discarding an opponent's research card. */
