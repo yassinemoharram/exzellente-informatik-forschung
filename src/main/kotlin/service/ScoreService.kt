@@ -3,15 +3,6 @@ package service
 import entity.Faculty
 import entity.FacultyGame
 import entity.ResearchArea
-/**
- * Calculates the final scores at the end of the game and finds the winner(s).
- *
- * The points a faculty earned by publishing (including the first-publication bonus) are
- * already stored in [Faculty.researchPoints]. This service adds the four end-of-game
- * bonuses (majority, breadth, focus and open research) on top of them.
- *
- * It only reads the game and never changes it.
- */
 class ScoreService {
 
 
@@ -52,26 +43,10 @@ class ScoreService {
         val best = scores.values.maxOrNull() ?: return emptyList()
         return scores.filterValues { it == best }.keys.toList()
     }
-    /**
-     * Counts how many published cards of [faculty] belong to the research area [area].
-     *
-     * @param faculty the faculty whose publication stack is checked
-     * @param area the research area to count
-     * @return the number of published cards in this area
-     */
+    /**counts publish*/
     private fun publishedCount(faculty: Faculty, area: ResearchArea): Int =
         faculty.publications.count { it.suit == area }
-    /**
-     * Gives the majority bonus for every research area.
-     *
-     * In each area, the faculty with the most published cards gets the "most" bonus and the
-     * faculty with the second most gets the "second most" bonus. Faculties without published
-     * cards in that area get nothing. If several faculties are tied for the most, all of them
-     * get the "most" bonus, and the next lower count gets the "second most" bonus.
-     *
-     * @param faculties all faculties of the game
-     * @param scores the scores to add the bonuses to
-     */
+    /** majority bonus */
     private fun addMajorityBonuses(faculties: List<Faculty>, scores: MutableMap<Faculty, Int>) {
         for (area in ResearchArea.entries) {
             val counts = faculties.associateWith { publishedCount(it, area) }
@@ -90,22 +65,10 @@ class ScoreService {
             }
         }
     }
-    /**
-     * Gives the breadth bonus: a faculty that has published at least one card in every
-     * research area gets it, once.
-     *
-     * @param faculty the faculty to check
-     * @return the bonus, or 0 if the faculty has not published in all areas
-     */
+    /** breadthbonus */
     private fun breadthBonus(faculty: Faculty): Int =
         if (ResearchArea.entries.all { publishedCount(faculty, it) >= 1 }) BREADTH_BONUS else 0
-    /**
-     * Gives the focus bonus: a faculty that has published enough cards in at least one
-     * research area gets it, once (not once per area).
-     *
-     * @param faculty the faculty to check
-     * @return the bonus, or 0 if no area has enough published cards
-     */
+    /** focus bonus */
     private fun focusBonus(faculty: Faculty): Int =
         if (ResearchArea.entries.any { publishedCount(faculty, it) >= FOCUS_MIN_CARDS }) FOCUS_BONUS else 0
     /**

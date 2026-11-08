@@ -16,14 +16,18 @@ class RootService {
     // Current game
     var currentGame: FacultyGame? = null
 
-    // Register a refreshable with all services
+    /**
+     * Register a refreshable with all services
+      */
     fun addRefreshable(newRefreshable: Refreshable) {
         gameService.addRefreshable(newRefreshable)
         playerActionService.addRefreshable(newRefreshable)
         actionLogService.addRefreshable(newRefreshable)
     }
 
-    // Register multiple refreshables
+    /**
+     * Register multiple refreshables
+      */
     fun addRefreshables(vararg newRefreshables: Refreshable) {
         newRefreshables.forEach { addRefreshable(it) }
     }

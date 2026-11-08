@@ -8,6 +8,7 @@ import tools.aqua.bgw.components.ComponentView
 import tools.aqua.bgw.components.container.CardStack
 import tools.aqua.bgw.components.gamecomponentviews.CardView
 import tools.aqua.bgw.components.layoutviews.Pane
+import tools.aqua.bgw.components.uicomponents.Button
 import tools.aqua.bgw.components.uicomponents.Label
 import tools.aqua.bgw.core.BoardGameScene
 import tools.aqua.bgw.util.Font
@@ -160,6 +161,28 @@ class PlayerAreaView(
      */
     var onResearchAreaSelected: ((Faculty, ResearchArea) -> Unit)? = null
 
+    /** Meldet der Szene, welchen Forschungsbereich der aktive Spieler publizieren möchte. */
+    var onPublicationSuitSelected: ((ResearchArea) -> Unit)? = null
+
+    /** Auswahlknöpfe, die während der Publikationsauswahl über den Forschungsstapeln erscheinen. */
+    private val publicationSuitButtons: Map<ResearchArea, Button> =
+        ResearchArea.entries.withIndex().associate { (index, area) ->
+            area to Button(
+                posX = STACKS_START_X + index * (STACK_WIDTH + STACK_GAP),
+                posY = STACKS_Y + (STACK_HEIGHT - 50) / 2,
+                width = STACK_WIDTH,
+                height = 50,
+                text = area.displayName(),
+                font = Font(16),
+                isWrapText = true
+            ).apply {
+                isVisible = false
+                onMouseClicked = {
+                    onPublicationSuitSelected?.invoke(area)
+                }
+            }
+        }
+
     private val researchLabels: Map<ResearchArea, Label> =
         ResearchArea.entries.withIndex().associate { (index, area) ->
             area to Label(
@@ -210,6 +233,7 @@ class PlayerAreaView(
             }
         }
         researchLabels.values.forEach { container.add(it) }
+        publicationSuitButtons.values.forEach { container.add(it) }
         container.add(publishArea)
         container.add(publishLabel)
 
@@ -218,11 +242,7 @@ class PlayerAreaView(
         container.scale = scaleFor(initiallyActive)
     }
 
-    /** Changes the player's name (e.g. after renaming). */
-    fun setName(name: String) {
-        displayedName = name
-        updateNameLabel()
-    }
+
 
     /**
      * Updates the LOOK for active/inactive: yellow border + "(active)" in the name.
@@ -241,6 +261,11 @@ class PlayerAreaView(
         container.posX = x
         container.posY = y
         container.scale = scaleFor(isActive)
+    }
+
+    /** Blendet die Auswahlknöpfe für den Publikationsbereich ein oder aus. */
+    fun showPublicationSuitSelection(show: Boolean) {
+        publicationSuitButtons.values.forEach { it.isVisible = show }
     }
 
     /** Adds the whole area to a scene. */

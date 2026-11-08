@@ -11,14 +11,7 @@ class GameService(
 ) : AbstractRefreshingService() {
 
     private var gameFinished = false
-    /** it is not used yet
-    /** Creates a new game and makes it available through the root service. */
-    fun startNewGame(): FacultyGame {
-        val game = FacultyGame()
-        rootService.currentGame = game
-        gameFinished = false
-        return game
-    }*/
+
 
     /** Returns the currently active game. */
     private fun getGame(): FacultyGame {

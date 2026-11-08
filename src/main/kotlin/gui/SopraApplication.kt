@@ -21,6 +21,7 @@ class SopraApplication : BoardGameApplication("SoPra Game") {
         val preparation = BrettVorbereitung()
         preparation.prepareBoard(names)
 
+        rootService.gameService.resetGameFinished()
         rootService.currentGame = preparation.facultyGame
 
         helloScene.setPlayerNames(names)
