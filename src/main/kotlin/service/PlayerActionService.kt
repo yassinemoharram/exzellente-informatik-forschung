@@ -274,6 +274,12 @@ class PlayerActionService(
         }
     }
 
+    /** Prüft, ob mindestens ein Forschungsbereich zwei passende Karten zum Publizieren enthält. */
+    fun hasResearchToPublish(faculty: Faculty): Boolean =
+        faculty.researchActivity.any { (researchArea, researchStack) ->
+            researchStack.count { it.suit == researchArea } >= 2
+        }
+
     /**
      * Veröffentlicht mindestens zwei Karten mit passendem Forschungsbereich für 2 Aktionspunkte.
      * Die erste Publikation eines Bereichs bringt zusätzlich den einmaligen Bonuspunkt.

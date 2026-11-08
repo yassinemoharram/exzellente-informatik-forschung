@@ -1,0 +1,169 @@
+{
+  "reference_size": [
+    1920,
+    1080
+  ],
+  "assets": {
+    "game_over_banner": {
+      "x": 600,
+      "y": 0,
+      "w": 720,
+      "h": 165
+    },
+    "final_results_panel": {
+      "x": 1012,
+      "y": 192,
+      "w": 798,
+      "h": 458
+    },
+    "result_row_gold_highlight": {
+      "x": 1043,
+      "y": 304,
+      "w": 736,
+      "h": 70
+    },
+    "result_row_silver": {
+      "x": 1043,
+      "y": 382,
+      "w": 736,
+      "h": 70
+    },
+    "result_row_bronze": {
+      "x": 1043,
+      "y": 460,
+      "w": 736,
+      "h": 70
+    },
+    "result_row_plain": {
+      "x": 1043,
+      "y": 538,
+      "w": 736,
+      "h": 70
+    },
+    "game_statistics_panel": {
+      "x": 112,
+      "y": 644,
+      "w": 1698,
+      "h": 296
+    },
+    "button_play_again": {
+      "x": 286,
+      "y": 946,
+      "w": 638,
+      "h": 131
+    },
+    "button_back_to_main_menu": {
+      "x": 996,
+      "y": 946,
+      "w": 640,
+      "h": 131
+    },
+    "podium_block_silver": {
+      "x": 132,
+      "y": 438,
+      "w": 253,
+      "h": 173
+    },
+    "avatar_silver": {
+      "x": 172,
+      "y": 305,
+      "w": 170,
+      "h": 170
+    },
+    "podium_block_gold": {
+      "x": 390,
+      "y": 388,
+      "w": 301,
+      "h": 223
+    },
+    "avatar_gold": {
+      "x": 455,
+      "y": 248,
+      "w": 170,
+      "h": 170
+    },
+    "podium_block_bronze": {
+      "x": 697,
+      "y": 452,
+      "w": 253,
+      "h": 159
+    },
+    "avatar_bronze": {
+      "x": 736,
+      "y": 320,
+      "w": 170,
+      "h": 170
+    }
+  },
+  "text_slots": {
+    "stats_values": {
+      "centers_x": [
+        280,
+        620,
+        960,
+        1300,
+        1640
+      ],
+      "center_y": 891,
+      "color": "#FFF3D6",
+      "last_value_color": "#F5B42D",
+      "meaning": [
+        "Cards Played",
+        "Publications",
+        "Research Fields",
+        "Actions Used",
+        "Most Used Action"
+      ]
+    },
+    "podium_names": {
+      "silver_2": [
+        257,
+        461
+      ],
+      "gold_1": [
+        540,
+        411
+      ],
+      "bronze_3": [
+        821,
+        475
+      ],
+      "color": "#FFF3D6",
+      "gold_plate_color": "#5A3A0A"
+    },
+    "podium_points": {
+      "silver_2": [
+        257,
+        583
+      ],
+      "gold_1": [
+        540,
+        578
+      ],
+      "bronze_3": [
+        821,
+        581
+      ],
+      "color": "#FFF3D6"
+    },
+    "result_rows": {
+      "row_top_y": [
+        307,
+        385,
+        463,
+        541
+      ],
+      "row_center_y": [
+        338,
+        416,
+        494,
+        572
+      ],
+      "rank_center_x": 1161,
+      "name_left_x": 1236,
+      "points_right_x": 1768,
+      "color": "#FFF3D6"
+    }
+  },
+  "notes": "Draw the dynamic texts (names, points, numbers) in code at these positions. Assets are meant to be placed at the given x/y in the 1920x1080 reference."
+}

@@ -32,44 +32,18 @@ import kotlin.random.Random
  */
 class ResultScene : MenuScene(width = 1920, height = 1080) {
 
-    private companion object {
-        const val PANEL_WIDTH = 700
-        const val PANEL_HEIGHT = 700
 
-        /** First score row and the distance between two rows. */
-        const val ROW_START_Y = 170
-        const val ROW_STEP = 70
-
-        /** Timing: one tick = 50 ms. */
-        const val TICK_MS = 50
-        const val COUNT_TICKS = 70      /** counting takes about 2.5 seconds */
-        const val PAUSE_TICKS = 20 /** suspense pause: about 1 second */
-        const val EASE_POWER = 3  /** higher = faster then slows at then end */
-
-        /** Fireworks. */
-        val BURST_TICKS = listOf(0, 10, 22, 34, 48)   /** at which tick a new burst starts */
-        const val PARTICLES_PER_BURST = 30
-        const val PARTICLE_SIZE = 10
-        const val PARTICLE_LIFE = 40                  /** ticks until a particle has faded away */
-        const val GRAVITY = 0.25                      /** makes the particles fall down a bit */
-        val FIREWORK_COLORS = listOf(
-            Color(0xFF5555), Color(0xFFE132), Color(0x55FF88), Color(0x55AAFF), Color(0xFF66FF)
-        )
-
-        val FONT_COLOR = Color(0xFFFFFF)
-        val WINNER_COLOR = Color(0xFFE132)
-        const val FONT_NAME = "JetBrains Mono ExtraBold"
-        val EXIT_COLOR = Color(0x8A4A4A)
-        val SKIP_COLOR = Color(0x49585D)
-
-
-    }
+    private fun img(name: String) = ImageVisual(ASSET_DIR + name)
 
     /** The phases of the show. */
     private enum class Phase { COUNTING, PAUSE, FIREWORKS, DONE }
 
-    /** One result row: a player and his final total */
-    private class Row(val faculty: Faculty, val points: Int)
+    /** One result row: a player and his final total and rank */
+    private data class Row(
+        val faculty: Faculty,
+        val points: Int,
+        val rank: Int
+    )
 
     /** One flying firework square. */
     private class Particle(
@@ -80,91 +54,98 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
         var vy: Double,
         var life: Int
     )
+    /** Where the picture parts and texts of one podium place are. */
+    private class PodiumSlot(
 
+        val blockFile: String, val blockX: Int, val blockY: Int, val blockW: Int, val blockH: Int,
+        val nameCenterX: Int, val nameCenterY: Int, val pointsCenterX: Int
+    )
+    /** Index = rank: 0 = 1st (gold, middle), 1 = 2nd (silver, left), 2 = 3rd (bronze, right). */
+    private val podiumSlots = listOf(
+        /** Gold: rank 1 */
+        PodiumSlot(
+            "podium_block_gold.png",
+            410, 218, 260, 402,
+            540, 372, 540
+        ),
 
-    /** Screen parts */
+        /** Silver: rank 2 */
+        PodiumSlot(
+            "podium_block_silver.png",
+            160, 353, 260, 267,
+            290, 414, 290
+        ),
 
-
-    private val contentPanel = Pane<UIComponent>(
-        width = PANEL_WIDTH,
-        height = PANEL_HEIGHT,
-        posX = 1920 / 2 - PANEL_WIDTH / 2,
-        posY = 1080 / 2 - PANEL_HEIGHT / 2,
-        visual = ImageVisual("result_panel.png")
+        /** Bronze: rank 3*/
+        PodiumSlot(
+            "podium_block_bronze.png",
+            660, 388, 260, 232,
+            790, 454, 790
+        )
+    )
+    /** The "Final Results" panel (frame, title, icon). The rows are added on top of it. */
+    private val resultsPanel = Pane<UIComponent>(
+        width = 798,
+        height = 458,
+        posX = 1012,
+        posY = 192,
+        visual = img("final_results_panel.png")
     )
 
-    private val titelArtwork = Pane<UIComponent>(
-        width = 600,
-        height = 90,
-        posX = 660,
-        posY = 205 ,
-        visual = ImageVisual("label_final_results.png")
+
+    /** The "Game Over!" banner at the top */
+    private val gameOverBanner = Pane<UIComponent>(
+        width = 720,
+        height = 165,
+        posX = 600,
+        posY = 0,
+        visual = ImageVisual("result_screen_assets/game_over_banner.png")
     )
 
-    private val standingHeading = Pane<UIComponent>(
-        width = 410,
-        height = 38,
-        posX = 660,
-        posY = 310,
-        visual = ImageVisual("label_final_standing.png")
-    )
 
-    private val totalScoreHeading = Pane<UIComponent>(
-        width = 160,
-        height = 38,
-        posX = 1100,
-        posY = 310,
-        visual = ImageVisual("label_total_score.png")
-    )
     /** One label per player, filled in [showResult]. We keep them to change/remove them later */
     private val scoreLabels = mutableListOf<Label>()
     private val playerNameLabels = mutableListOf<Label>()
-
+    private val rowViews = mutableListOf<Pane<UIComponent>>()
+    private val rankLabels = mutableListOf<Label>()
+    private val podiumViews = mutableListOf<Pane<UIComponent>>()
+    private val podiumNameLabels = mutableListOf<Label>()
+    private val podiumPointsByRank = mutableMapOf<Int, Label>()
 
     private val winnerLabel = Label(
         text = "",
-        width = 600,
-        height = 80,
-        posX = 50,
-        posY = 500,
+        width = 840,
+        height = 60,
+        posX = 120,
+        posY = 175,
         alignment = Alignment.CENTER,
         font = Font(26, WINNER_COLOR, FONT_NAME)
     )
-
-    /** Public so the application can wire it, like the exit button of the main menu */
+    /** "Back to Main Menu" (public so SopraApplication can wire it). */
     val exitButton = Button(
-        text = "",
-        width = 280,
-        height = 60,
-        posX = 50,
-        posY = 600,
-        font = Font(22, FONT_COLOR, FONT_NAME),
-        visual = ImageVisual("button_exit.png")
+        text = "", width = 640, height = 131, posX = 996, posY = 946,
+        visual = img("button_back_to_main_menu.png")
     )
 
-    /** Jumps to the final result. Only visible while the show is running */
+    /** "Play Again", visible when the show is over. */
+    val newGameButton = Button(
+        text = "", width = 638, height = 131, posX = 286, posY = 946,
+        visual = img("button_play_again.png")
+    ).apply {
+        isVisible = false
+    }
+
+    /** skip button gets replaced when the firework/player points animation is finished */
     private val skipButton = Button(
         text = "",
-        width = 280,
-        height = 60,
-        posX = 370,
-        posY = 600,
-        font = Font(22, FONT_COLOR, FONT_NAME),
-        visual = ImageVisual("button_skip.png")
+        width = 638,
+        height = 131,
+        posX = 286,
+        posY = 946,
+        visual = img("skip_button.png")
     ).apply {
         isVisible = false
         onMouseClicked = { skip() }
-    }
-    /** newGameButton to replay the game */
-    val newGameButton = Button(
-        text = "",
-        width = 280,
-        height = 60,
-        posX = 370,
-        posY = 600,
-        visual = ImageVisual("button_new_game.png")
-    ).apply {
-        isVisible = false
     }
 
     /** State of the show */
@@ -189,7 +170,96 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
 
     /** Public function */
 
+    /** Builds the podium for the top three players. Avatars first, then blocks, then texts. */
+    private fun buildPodium() {
+        val groupsByRank = rows
+            .groupBy { it.rank }
+            .toSortedMap()
+            .filterKeys { it in 1..3 }
 
+        // Put silver left, gold center, and bronze right when all three exist.
+        // If a rank is missing, pack the remaining podiums together.
+        val visualRanks = when {
+            groupsByRank.keys.containsAll(setOf(1, 2, 3)) ->
+                listOf(2, 1, 3)
+
+            groupsByRank.keys == setOf(1, 3) ->
+                listOf(1, 3)
+
+            groupsByRank.keys == setOf(1, 2) ->
+                listOf(2, 1)
+
+            else ->
+                groupsByRank.keys.sorted()
+        }
+
+        val gap = -10 // slight overlap makes the blocks look like one podium
+        val totalWidth = visualRanks.sumOf { podiumSlots[it - 1].blockW } +
+                gap * (visualRanks.size - 1)
+
+        var currentX = (1080 - totalWidth) / 2
+
+        visualRanks.forEach { rank ->
+            val tiedPlayers = groupsByRank.getValue(rank)
+            val slot = podiumSlots[rank - 1]
+            val horizontalShift = currentX - slot.blockX
+
+            val block = Pane<UIComponent>(
+                width = slot.blockW,
+                height = slot.blockH,
+                posX = currentX,
+                posY = slot.blockY,
+                visual = img(slot.blockFile)
+            )
+
+            podiumViews.add(block)
+            addComponents(block)
+
+            // Names are already listed in the winner message above.
+            // Keep the plaque short when several players share a place.
+            val nameText = if (tiedPlayers.size == 1) {
+                tiedPlayers.single().faculty.name
+            } else {
+                "${tiedPlayers.size}-way tie"
+            }
+
+            val labelWidth = (slot.blockW * 0.72).toInt()
+            val podiumTextColor = Color(0x17130D)
+            val podiumFont = "Serif"
+
+            val nameFontSize = when {
+                tiedPlayers.size > 1 -> 21
+                nameText.length > 14 -> 20
+                else -> 24
+            }
+
+            val nameLabel = Label(
+                text = nameText,
+                width = labelWidth,
+                height = 30,
+                posX = slot.nameCenterX + horizontalShift - labelWidth / 2,
+                posY = slot.nameCenterY - 28,
+                alignment = Alignment.CENTER,
+                font = Font(nameFontSize, podiumTextColor, podiumFont)
+            )
+
+            val pointsLabel = Label(
+                text = rowText(0),
+                width = labelWidth,
+                height = 28,
+                posX = slot.pointsCenterX + horizontalShift - labelWidth / 2,
+                posY = slot.nameCenterY + 2,
+                alignment = Alignment.CENTER,
+                font = Font(20, podiumTextColor, podiumFont)
+            )
+
+            podiumNameLabels.add(nameLabel)
+            addComponents(nameLabel, pointsLabel)
+            podiumPointsByRank[rank] = pointsLabel
+
+            currentX += slot.blockW + gap
+        }
+    }
     /**
      * Shows the scores (best first) and the winner(s) as a small show
      *
@@ -200,49 +270,61 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
         /** A new show: stop an older one and clean up everything it left behind */
         runId++
         clearParticles()
-        playerNameLabels.forEach { contentPanel.remove(it) }
-        playerNameLabels.clear()
-        scoreLabels.forEach { contentPanel.remove(it) }
-        scoreLabels.clear()
-
+        clearRows()
         winnerLabel.text = ""
 
         this.winners = winners
-        rows = scores.entries.sortedByDescending { it.value }.map { Row(it.key, it.value) }
-        shown = IntArray(rows.size)
 
-        /** All rows start at 0 points, in white */
-        rows.forEachIndexed { i, row ->
-            val rowY = ROW_START_Y + ROW_STEP * i
+        val sortedScores = scores.entries.sortedByDescending { it.value }
+        var previousPoints: Int? = null
+        var previousRank = 0
 
-            val nameLabel = Label(
-                text = "${i + 1}. ${row.faculty.name}",
-                width = 410,
-                height = 60,
-                posX = 50,
-                posY = rowY,
-                alignment = Alignment.CENTER,
-                font = Font(24, FONT_COLOR, FONT_NAME)
+        rows = sortedScores.mapIndexed { index, entry ->
+            val rank = if (entry.value == previousPoints) {
+                previousRank
+            } else {
+                index + 1
+            }
+
+            previousPoints = entry.value
+            previousRank = rank
+
+            Row(
+                faculty = entry.key,
+                points = entry.value,
+                rank = rank
             )
-
-            val pointsLabel = Label(
-                text = rowText(0),
-                width = 160,
-                height = 60,
-                posX = 490,
-                posY = rowY,
-                alignment = Alignment.CENTER,
-                font = Font(24, FONT_COLOR, FONT_NAME)
-            )
-
-            playerNameLabels.add(nameLabel)
-            scoreLabels.add(pointsLabel)
-
-            contentPanel.add(nameLabel)
-            contentPanel.add(pointsLabel)
         }
 
+        shown = IntArray(rows.size)
 
+        rows.forEachIndexed { i, row ->
+            val imageY = ROW_IMAGE_Y[i]
+
+            val rowView = Pane<UIComponent>(
+                width = 736, height = 70, posX = 1043, posY = imageY,
+                visual = img(ROW_IMAGES[(row.rank - 1).coerceAtMost(3)])
+            )
+            val rankLabel = Label(
+                text = "${row.rank}.", width = 80, height = 60, posX = 1121, posY = imageY + 5,
+                alignment = Alignment.CENTER, font = Font(24, FONT_COLOR, FONT_NAME)
+            )
+            val nameLabel = Label(
+                text = row.faculty.name, width = 340, height = 60, posX = 1236, posY = imageY + 5,
+                alignment = Alignment.CENTER_LEFT, font = Font(24, FONT_COLOR, FONT_NAME)
+            )
+            val pointsLabel = Label(
+                text = rowText(0), width = 180, height = 60, posX = 1588, posY = imageY + 5,
+                alignment = Alignment.CENTER_RIGHT, font = Font(24, FONT_COLOR, FONT_NAME)
+            )
+
+            rowViews.add(rowView)
+            rankLabels.add(rankLabel)
+            playerNameLabels.add(nameLabel)
+            scoreLabels.add(pointsLabel)
+            addComponents(rowView, rankLabel, nameLabel, pointsLabel)
+        }
+        buildPodium()
         phase = Phase.COUNTING
         phaseTicks = 0
         skipButton.isVisible = true
@@ -291,8 +373,8 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
         rows.forEachIndexed { i, row ->
             val value = minOf(row.points, limit)
             if (value != shown[i]) {
-                shown[i] = value
-                scoreLabels[i].text = rowText( value)
+                setShown(i, value)
+
             }
         }
 
@@ -356,8 +438,7 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
 
         runId++   // the running tick loop stops by itself
         rows.forEachIndexed { i, row ->
-            shown[i] = row.points
-            scoreLabels[i].text = rowText(row.points)
+            setShown(i, row.points)
         }
         clearParticles()
         revealWinners()
@@ -430,19 +511,71 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
 
 
     /** Helper */
-
+    /** Removes all result rows from the screen and from the lists. */
+    private fun clearRows() {
+        rowViews.forEach { removeComponents(it) }
+        rankLabels.forEach { removeComponents(it) }
+        playerNameLabels.forEach { removeComponents(it) }
+        scoreLabels.forEach { removeComponents(it) }
+        rowViews.clear()
+        rankLabels.clear()
+        playerNameLabels.clear()
+        scoreLabels.clear()
+        podiumViews.forEach { removeComponents(it) }
+        podiumNameLabels.forEach { removeComponents(it) }
+        podiumPointsByRank.values.forEach { removeComponents(it) }
+        podiumViews.clear()
+        podiumNameLabels.clear()
+        podiumPointsByRank.clear()
+    }
     private fun rowText( value: Int): String =
         "$value points"
-
+    /** Shows [value] in the row and, for the top three, also on the podium. */
+    private fun setShown(i: Int, value: Int) {
+        shown[i] = value
+        scoreLabels[i].text = rowText(value)
+        podiumPointsByRank[rows[i].rank]?.text = rowText(value)
+    }
     init {
-        background = ImageVisual("result_background.png")
-        contentPanel.addAll(
-            winnerLabel,
-            exitButton,
-            skipButton,
-            newGameButton
+        background = img("background_empty.png")
+        addComponents(resultsPanel,  gameOverBanner)
+
+        addComponents(winnerLabel, exitButton, skipButton, newGameButton)
+    }
+    private companion object {
+
+
+        /** Timing: one tick = 50 ms. */
+        const val TICK_MS = 50
+        const val COUNT_TICKS = 70      /** counting takes about 2.5 seconds */
+        const val PAUSE_TICKS = 20 /** suspense pause: about 1 second */
+        const val EASE_POWER = 3  /** higher = faster slows at then end */
+
+        /** Fireworks. */
+        val BURST_TICKS = listOf(0, 10, 22, 34, 48)   /** at which tick a new burst starts */
+        const val PARTICLES_PER_BURST = 30
+        const val PARTICLE_SIZE = 10
+        const val PARTICLE_LIFE = 40                  /** ticks until a particle has faded away */
+        const val GRAVITY = 0.25                      /** makes the particles fall down a bit */
+        val FIREWORK_COLORS = listOf(
+                Color(0xFF5555), Color(0xFFE132), Color(0x55FF88), Color(0x55AAFF), Color(0xFF66FF)
+
+
+            )
+
+        val FONT_COLOR = Color(0xFFFFFF)
+        val WINNER_COLOR = Color(0xFFE132)
+        const val FONT_NAME = "JetBrains Mono ExtraBold"
+
+        /** Folder of the images inside src/main/resources */
+        const val ASSET_DIR = "result_screen_assets/"
+
+        /** The four result rows: the picture and its y position. */
+        val ROW_IMAGES = listOf(
+            "result_row_gold_highlight.png", "result_row_silver.png",
+            "result_row_bronze.png", "result_row_plain.png"
         )
-        addComponents(contentPanel)
-        addComponents(titelArtwork, standingHeading, totalScoreHeading)
+        val ROW_IMAGE_Y = listOf(304, 382, 460, 538)
+
     }
 }

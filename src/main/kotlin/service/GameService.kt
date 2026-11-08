@@ -12,13 +12,6 @@ class GameService(
 
     private var gameFinished = false
 
-    /** Creates a new game and makes it available through the root service. */
-    fun startNewGame(): FacultyGame {
-        val game = FacultyGame()
-        rootService.currentGame = game
-        gameFinished = false
-        return game
-    }
 
     /** Returns the currently active game. */
     private fun getGame(): FacultyGame {
@@ -69,9 +62,34 @@ class GameService(
         }
     }
 
-    /** Checks whether all action points have been spent. */
+    /** Checks whether all action points have been spent or the player's hand is empty
+     * and there are no cards left in the draw stack
+     * and the player still has action points
+     * */
     fun canEndTurn(): Boolean {
-        return getRemainingActionPoints() == 0
+        val game = getGame()
+        val faculty = getCurrentFaculty()
+        val ap = faculty.actionPoints
+
+        if (ap == 0) return true
+
+        val canDraw = ap >= 1 &&
+                game.drawStack.isNotEmpty() &&
+                faculty.handCards.size < 6
+
+        /** Research and strategy both need a hand card and 1 AP */
+        val canPlayFromHand = ap >= 1 && faculty.handCards.isNotEmpty()
+
+        val canUseLiterature = ap >= 2 && game.centralLiterature.isNotEmpty()
+
+        val canSlowOpponent = ap >= 2 && game.faculties
+            .filter { it !== faculty }
+            .any { opponent ->
+                opponent.researchActivity.values.any { it.isNotEmpty() }
+            }
+
+
+        return !(canDraw || canPlayFromHand || canUseLiterature || canSlowOpponent)
     }
 
     /**
@@ -126,7 +144,7 @@ class GameService(
 
     /**
      * Ends the turn using the normal game-flow interface
-     * (Change just returns the finishTurn so it acutally can be usable)
+     * (Change just returns the finishTurn so it actually can be usable)
      */
     fun endTurn(): Boolean {
        return finishTurn()

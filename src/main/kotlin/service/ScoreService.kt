@@ -3,22 +3,19 @@ package service
 import entity.Faculty
 import entity.FacultyGame
 import entity.ResearchArea
-
-/** Berechnet den Endstand aus Forschungspunkten und den veröffentlichten Karten. */
 class ScoreService {
 
-    //its just an easier way to change the bonus numbers
-    private companion object {
-        const val MOST_CARDS_BONUS = 5
-        const val SECOND_MOST_BONUS = 2
-        const val BREADTH_BONUS = 3
-        const val FOCUS_BONUS = 4
-        const val FOCUS_MIN_CARDS = 8
-        const val OPEN_CARD_BONUS = 1
-    }
+
 
     /**
-     * it's a fuction that takes the player and gives u his score by mapping it
+     * Calculates the final score of every faculty.
+     *
+     * A faculty starts with the points it collected by publishing. Then the majority bonus
+     * is added for every research area, and after that the breadth, focus and open research
+     * bonuses.
+     *
+     * @param game the finished game
+     * @return the total score of every faculty, in the order of [FacultyGame.faculties]
      */
     fun calculateScores(game: FacultyGame): Map<Faculty, Int> {
         val faculties = game.faculties
@@ -34,15 +31,22 @@ class ScoreService {
         }
         return scores
     }
+    /**
+     * Finds the winner(s): all faculties that have the highest score.
+     *
+     * If several faculties share the highest score, all of them are winners (a tie).
+     *
+     * @param scores the total scores, as returned by [calculateScores]
+     * @return the winners, or an empty list if there are no scores at all
+     */
     fun getWinners(scores: Map<Faculty, Int>): List<Faculty> {
         val best = scores.values.maxOrNull() ?: return emptyList()
         return scores.filterValues { it == best }.keys.toList()
     }
-    /** Zählt die veröffentlichten Karten eines Spielers in einem Forschungsbereich. */
+    /**counts publish*/
     private fun publishedCount(faculty: Faculty, area: ResearchArea): Int =
         faculty.publications.count { it.suit == area }
-
-    /** Vergibt Mehrheitsboni anhand der veröffentlichten Karten pro Forschungsbereich. */
+    /** majority bonus */
     private fun addMajorityBonuses(faculties: List<Faculty>, scores: MutableMap<Faculty, Int>) {
         for (area in ResearchArea.entries) {
             val counts = faculties.associateWith { publishedCount(it, area) }
@@ -52,24 +56,40 @@ class ScoreService {
             val second = ranking.getOrNull(1)
 
             for ((faculty, count) in counts) {
-                val bonus = when {
-                    count == most -> MOST_CARDS_BONUS
-                    count == second -> SECOND_MOST_BONUS
+                val bonus = when (count) {
+                    most -> MOST_CARDS_BONUS
+                    second -> SECOND_MOST_BONUS
                     else -> 0
                 }
                 scores[faculty] = scores.getValue(faculty) + bonus
             }
         }
     }
-
-    /** Vergibt den Breitenbonus, wenn ein Spieler in allen Bereichen publiziert hat. */
+    /** breadthbonus */
     private fun breadthBonus(faculty: Faculty): Int =
         if (ResearchArea.entries.all { publishedCount(faculty, it) >= 1 }) BREADTH_BONUS else 0
-
-    /** Vergibt den Fokusbonus ab acht Publikationen in einem Forschungsbereich. */
+    /** focus bonus */
     private fun focusBonus(faculty: Faculty): Int =
         if (ResearchArea.entries.any { publishedCount(faculty, it) >= FOCUS_MIN_CARDS }) FOCUS_BONUS else 0
-
+    /**
+     * Gives the open research bonus: one point for every card that still lies on one of the
+     * faculty's research stacks. Hand cards and published cards do not count.
+     *
+     * @param faculty the faculty to check
+     * @return the number of cards on the four research stacks, times the bonus per card
+     */
     private fun openResearchBonus(faculty: Faculty): Int =
         faculty.researchActivity.values.sumOf { it.size } * OPEN_CARD_BONUS
+
+    /**
+     * The bonus values from the rules. Kept in one place, so they are easy to change.
+     */
+    private companion object {
+        const val MOST_CARDS_BONUS = 5
+        const val SECOND_MOST_BONUS = 2
+        const val BREADTH_BONUS = 3
+        const val FOCUS_BONUS = 4
+        const val FOCUS_MIN_CARDS = 8
+        const val OPEN_CARD_BONUS = 1
+    }
 }

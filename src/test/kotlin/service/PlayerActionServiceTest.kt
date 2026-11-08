@@ -95,6 +95,21 @@ class PlayerActionServiceTest {
         assertTrue(rootService.actionLogService.getEntries().isEmpty())
     }
 
+    @Test
+    fun hasResearchToPublishRequiresTwoCardsOfSameArea() {
+        val rootService = RootService()
+        val faculty = Faculty("Spieler 1")
+        faculty.addResearch(ResearchCard(ResearchArea.AI, ResearchTopic.ACE))
+
+        assertFalse(rootService.playerActionService.hasResearchToPublish(faculty))
+
+        faculty.addResearch(ResearchCard(ResearchArea.IT_SECURITY, ResearchTopic.TWO))
+        assertFalse(rootService.playerActionService.hasResearchToPublish(faculty))
+
+        faculty.addResearch(ResearchCard(ResearchArea.AI, ResearchTopic.THREE))
+        assertTrue(rootService.playerActionService.hasResearchToPublish(faculty))
+    }
+
     /** Karten mit einem anderen Suit zählen nicht für die Mindestanzahl und werden nicht publiziert. */
     @Test
     fun publishRequiresTwoCardsOfSelectedSuit() {

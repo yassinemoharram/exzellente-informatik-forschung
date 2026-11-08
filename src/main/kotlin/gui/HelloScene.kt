@@ -33,32 +33,8 @@ import tools.aqua.bgw.animation.DelayAnimation
 class HelloScene(
     private val rootService: RootService
 ) : BoardGameScene(), Refreshable {
-    /** Constants */
 
-    private companion object {
-        const val SCENE_WIDTH = 1920
 
-        /** Size of every card.*/
-        const val CARD_WIDTH = 100
-        const val CARD_HEIGHT = 140
-
-        /** y position of the hand cards (at the bottom of the screen). */
-        const val HAND_POS_Y = 910.0
-        /** How far a selected hand card is lifted. */
-        const val SELECT_LIFT = 30
-
-        /** The title "Central Literature". */
-        const val LABEL_WIDTH = 600
-        const val LABEL_HEIGHT = 60
-        const val LABEL_POS_X = 660
-        const val LABEL_POS_Y = 390
-        const val LABEL_FONT_SIZE = 40
-
-        /** The row of cards in the middle. */
-        const val LITERATURE_CARD_GAP = 15
-        const val LITERATURE_CARD_Y = 450
-        const val MAX_LITERATURE_CARDS = 6
-    }
 
 
     /** Data */
@@ -68,7 +44,6 @@ class HelloScene(
 
 
     /**The players, in the order of the names from the menu. */
-    //TODO: later this comes from rootService.currentGame.faculties
     private val faculties = mutableListOf<Faculty>()
 
 
@@ -164,6 +139,10 @@ class HelloScene(
             actionPanel.pane.isVisible = !actionPanel.pane.isVisible
         }
     }
+
+    /** Called with the finished game when the last turn is over. Set by SopraApplication. */
+    var onGameEnded: ((FacultyGame) -> Unit)? = null
+
     // NEU: Protokollfeld
     private val protokollPanel = Pane<ComponentView>(
         posX = 25,
@@ -263,7 +242,6 @@ class HelloScene(
      * SopraApplication sets it to show the final scores
      * It is null until SopraApplication connects it
      */
-
     //kleiner Hinweis zum Bereit-Button
     private val bereitErklaerung = Label(
         posX = 610,
@@ -319,30 +297,6 @@ class HelloScene(
 
 
 
-
-
-
-    var onGameEnded: ((FacultyGame) -> Unit)? = null
-    /**
-     * Ends the current player's turn through GameService.
-     * Displays an error if the player still has action points.
-     */
-    private fun endTurn() {
-        try {
-            val gameEnded = rootService.gameService.endTurn()
-            if (gameEnded) {
-                rootService.currentGame?.let{game ->
-                    onGameEnded?.invoke(game)
-                }
-            }
-
-        } catch (e: IllegalArgumentException) {
-            actionPanel.meldeFehler(
-                e.message ?: "Zug kann nicht beendet werden."
-            )
-        }
-    }
-
     /**
      * Updates the displayed action points of the current player.
      */
@@ -392,14 +346,19 @@ class HelloScene(
 
                 //Jetzt wirklich zum nächsten Spieler wechseln
                 val spielBeendet = rootService.gameService.finishTurn()
-
-                if (spielBeendet) {
-                    bereitHinweis.text = "Spiel beendet"
-                    bereitButton.isVisible = false
-                }
-
                 spielerwechselLaeuft = false
                 unlock()
+
+                if (spielBeendet) {
+                    bereitHinweis.isVisible = false
+                    bereitButton.isVisible = false
+                    bereitErklaerung.isVisible = false
+                    rootService.currentGame?.let { game ->
+                        onGameEnded?.invoke(game)
+                    }
+                }
+
+
             }
 
             playAnimation(zweitePause)
@@ -598,6 +557,17 @@ class HelloScene(
         //Das vorbereitete Spiel vom Service holen
         val game = rootService.currentGame ?: return
 
+        /** reset leftovers of the previous game  */
+        aktionenButton.isDisabled = false
+        actionPanel.pane.isVisible = false
+        cancelKonkurrenzSelection()
+        spielerwechselLaeuft = false
+        bereitHinweis.isVisible = false
+        bereitErklaerung.isVisible = false
+        bereitButton.isVisible = false
+        protokollPanel.isVisible = false
+        removeComponents(strategieKartenViews)
+        strategieKartenViews.clear()
         // Update both stacks when the game starts.
         stackView.refresh()
         refreshDiscardStackView()
@@ -778,7 +748,7 @@ class HelloScene(
         updateActionPoints()
 
         //bei 0 AP automatisch den Spielerwechsel starten
-        if (rootService.gameService.getRemainingActionPoints() == 0 &&
+        if (rootService.gameService.canEndTurn() &&
             !rootService.gameService.isGameFinished()
         ) {
             starteAutomatischenSpielerwechsel()
@@ -799,13 +769,13 @@ class HelloScene(
     /**
      * From the class diagram: only changes the highlight of player 1 (no moving).
      * For the real turn change use [setActivePlayer].
-     */
+
     fun setPlayer1Active(isActive: Boolean) {
         playerAreaViews.forEachIndexed { index, view ->
             view.updateActiveHighlight(index == 0 && isActive)
         }
 
-    }
+    }*/
 
     /** Confirmation dialog for Konkurrenz ausbremsen. */
     private val konkurrenzDialog = Pane<ComponentView>(
@@ -919,8 +889,10 @@ class HelloScene(
         }
 
         val currentFaculty = faculties.getOrNull(activeIndex) ?: return
-        if (currentFaculty.researchActivity.values.none { it.isNotEmpty() }) {
-            actionPanel.meldeFehler("Du hast keine Karten zum Publizieren.")
+        if (!rootService.playerActionService.hasResearchToPublish(currentFaculty)) {
+            actionPanel.meldeFehler(
+                "Du brauchst mindestens zwei Karten desselben Forschungsbereichs, um zu publizieren."
+            )
             return
         }
 
@@ -1031,5 +1003,30 @@ class HelloScene(
         rootService.addRefreshable(this)
 
 
+    }
+    /** Constants */
+    private companion object {
+        const val SCENE_WIDTH = 1920
+
+        /** Size of every card.*/
+        const val CARD_WIDTH = 100
+        const val CARD_HEIGHT = 140
+
+        /** y position of the hand cards (at the bottom of the screen). */
+        const val HAND_POS_Y = 910.0
+        /** How far a selected hand card is lifted. */
+        const val SELECT_LIFT = 30
+
+        /** The title "Central Literature". */
+        const val LABEL_WIDTH = 600
+        const val LABEL_HEIGHT = 60
+        const val LABEL_POS_X = 660
+        const val LABEL_POS_Y = 390
+        const val LABEL_FONT_SIZE = 40
+
+        /** The row of cards in the middle. */
+        const val LITERATURE_CARD_GAP = 15
+        const val LITERATURE_CARD_Y = 450
+        const val MAX_LITERATURE_CARDS = 6
     }
 }
