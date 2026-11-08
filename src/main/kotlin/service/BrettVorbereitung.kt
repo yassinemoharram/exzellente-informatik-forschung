@@ -13,7 +13,8 @@ class  BrettVorbereitung {
     val facultyGame = FacultyGame() 
 
     fun prepareBoard(playerNames: List<String>) { 
-        require(playerNames.isNotEmpty()) { /**wenn die liste der Spielernamen leer ist, wird eine Ausnahme ausgelöst.*/
+        require(playerNames.isNotEmpty()) {
+            /**wenn die liste der Spielernamen leer ist, wird eine Ausnahme ausgelöst.*/
             "At least one player name is required." 
         } 
 

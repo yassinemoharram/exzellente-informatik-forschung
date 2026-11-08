@@ -242,11 +242,7 @@ class PlayerAreaView(
         container.scale = scaleFor(initiallyActive)
     }
 
-    /** Changes the player's name (e.g. after renaming). */
-    fun setName(name: String) {
-        displayedName = name
-        updateNameLabel()
-    }
+
 
     /**
      * Updates the LOOK for active/inactive: yellow border + "(active)" in the name.

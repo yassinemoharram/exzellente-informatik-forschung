@@ -1,7 +1,12 @@
 package entity
 
 import java.util.Stack
-
+/**
+ * Everything that belongs to one running game.
+ *
+ * It holds the draw stack, the discard stack, the central literature and all faculties.
+ * It also remembers whose turn it is and how many turns are left in the last round.
+ */
 class FacultyGame{
     /** Die Position der Fakultät in [faculties], die gerade am Zug ist */
     var facultyAtTurn : Int = 0
