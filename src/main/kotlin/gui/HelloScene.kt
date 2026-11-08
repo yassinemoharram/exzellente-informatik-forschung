@@ -360,6 +360,7 @@ class HelloScene(
 
 
     /** Redraws the middle row: old pictures out, new pictures in. */
+    /** Redraws the middle row: old pictures out, new pictures in. */
     override fun refreshLiteratureCards() {
         require(literatureCards.size <= MAX_LITERATURE_CARDS) {
             "The central literature may contain at most six cards"
@@ -376,35 +377,51 @@ class HelloScene(
         var startX = (SCENE_WIDTH - totalWidth) / 2
 
         for ((index, card) in literatureCards.withIndex()) {
-            val cardView = CardView(
-                posX =startX,
-                posY =LITERATURE_CARD_Y,
-                width =CARD_WIDTH,
-                height =CARD_HEIGHT,
-                front =cardImageLoader.frontImageFor(card.suit, card.value)
-            ).apply {
-                isDraggable = true
-
-                onMouseClicked = {
-                    if (selectedLiteratureIndex == index) {
-                        // Auswahl aufheben
-                        selectedLiteratureIndex = null
-                        posY = LITERATURE_CARD_Y.toDouble()
-                    } else {
-                        // Vorherige Karte zurücksetzen
-                        literatureCardview.forEach { it.posY = LITERATURE_CARD_Y.toDouble() }
-
-                        // Neue Karte auswählen
-                        selectedLiteratureIndex = index
-                        posY = LITERATURE_CARD_Y.toDouble() - 30.0
-                    }
-                }
-            }
+            val cardView = createLiteratureCardView(card, index, startX)
 
             literatureCardview.add(cardView)
             addComponents(cardView)
 
-            startX+=CARD_WIDTH + LITERATURE_CARD_GAP
+            startX += CARD_WIDTH + LITERATURE_CARD_GAP
+        }
+    }
+
+    /**
+     * Creates the picture of one literature card and connects its click.
+     *
+     * @param card the card to show
+     * @param index position of the card in the central literature
+     * @param x the x position of the picture
+     */
+    private fun createLiteratureCardView(card: ResearchCard, index: Int, x: Int): CardView {
+        val cardView = CardView(
+            posX = x,
+            posY = LITERATURE_CARD_Y,
+            width = CARD_WIDTH,
+            height = CARD_HEIGHT,
+            front = cardImageLoader.frontImageFor(card.suit, card.value)
+        )
+
+        cardView.isDraggable = true
+        cardView.onMouseClicked = { toggleLiteratureSelection(index, cardView) }
+
+        return cardView
+    }
+
+    /**
+     * Selects a literature card (lifts it up) or puts it back if it was already selected.
+     * Only one card can be selected at a time.
+     */
+    private fun toggleLiteratureSelection(index: Int, cardView: CardView) {
+        if (selectedLiteratureIndex == index) {
+            // Deselect
+            selectedLiteratureIndex = null
+            cardView.posY = LITERATURE_CARD_Y.toDouble()
+        } else {
+            // Put the previous card back, then lift the new one
+            literatureCardview.forEach { it.posY = LITERATURE_CARD_Y.toDouble() }
+            selectedLiteratureIndex = index
+            cardView.posY = LITERATURE_CARD_Y.toDouble() - SELECT_LIFT
         }
     }
 

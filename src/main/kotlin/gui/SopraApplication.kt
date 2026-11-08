@@ -17,7 +17,7 @@ class SopraApplication : BoardGameApplication("SoPra Game") {
     private val scoreService = ScoreService()
 
 
-    private val mainMenuScene = MainMenuScene(rootService) { names ->
+    private val mainMenuScene = MainMenuScene() { names ->
         val preparation = BrettVorbereitung()
         preparation.prepareBoard(names)
 
@@ -35,16 +35,6 @@ class SopraApplication : BoardGameApplication("SoPra Game") {
         showMenuScene(mainMenuScene)
     }
 
-    /**
-     * Result screen caller will be used later
-     */
-    fun showResults(game: FacultyGame) {
-        val scores = scoreService.calculateScores(game)
-        resultScene.showResult(scores, scoreService.getWinners(scores))
-        showMenuScene(resultScene)
-    }
-
-
     init {
         /** The EXIT button of the menu was never wired before */
         mainMenuScene.exitButton.onMouseClicked = { exit() }
@@ -61,4 +51,16 @@ class SopraApplication : BoardGameApplication("SoPra Game") {
         showMenuScene(titleScene)
 
     }
+
+    /**
+     * Result screen caller will be used later
+     */
+    fun showResults(game: FacultyGame) {
+        val scores = scoreService.calculateScores(game)
+        resultScene.showResult(scores, scoreService.getWinners(scores))
+        showMenuScene(resultScene)
+    }
+
+
+
 }

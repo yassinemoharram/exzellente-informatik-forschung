@@ -33,7 +33,6 @@ import kotlin.random.Random
 class ResultScene : MenuScene(width = 1920, height = 1080) {
 
 
-    private fun img(name: String) = ImageVisual(ASSET_DIR + name)
 
     /** The phases of the show. */
     private enum class Phase { COUNTING, PAUSE, FIREWORKS, DONE }
@@ -166,6 +165,16 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
     private var runId = 0
 
     private val particles = mutableListOf<Particle>()
+
+    init {
+        background = img("background_empty.png")
+        addComponents(resultsPanel,  gameOverBanner)
+
+        addComponents(winnerLabel, exitButton, skipButton, newGameButton)
+    }
+
+    /** Loads an image from the result screen folder. */
+    private fun img(name: String) = ImageVisual(ASSET_DIR + name)
 
 
     /** Public function */
@@ -387,7 +396,7 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
 
         val maxScore = rows.maxOfOrNull { it.points } ?: 0
         /** The common speed limit: it grows from 0 up to the highest score,
-        * fast at the start and slower and slower at the end (ease-out) */
+         * fast at the start and slower and slower at the end (ease-out) */
         val progress = phaseTicks.toDouble() / COUNT_TICKS
         val eased = 1.0 - (1.0 - progress).pow(EASE_POWER)
         val limit = (maxScore * eased).toInt()
@@ -558,12 +567,6 @@ class ResultScene : MenuScene(width = 1920, height = 1080) {
         shown[i] = value
         scoreLabels[i].text = rowText(value)
         podiumPointsByRank[rows[i].rank]?.text = rowText(value)
-    }
-    init {
-        background = img("background_empty.png")
-        addComponents(resultsPanel,  gameOverBanner)
-
-        addComponents(winnerLabel, exitButton, skipButton, newGameButton)
     }
     private companion object {
 
