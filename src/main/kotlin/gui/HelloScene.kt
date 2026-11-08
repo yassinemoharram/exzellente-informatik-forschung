@@ -206,6 +206,19 @@ class HelloScene(
         }
     }
 
+    /** Instructs the player to select an opponent's research stack. */
+    private val konkurrenzInstructionLabel = Label(
+        posX = 650,
+        posY = 350,
+        width = 620,
+        height = 50,
+        text = "Wähle einen Forschungsstapel eines Gegners aus.",
+        font = Font(size = 22, color = Color.WHITE),
+        alignment = Alignment.CENTER
+    ).apply {
+        isVisible = false
+    }
+
     // Displays the remaining action points of the current player
     private val actionPointsLabel = Label(
         posX = 1620,
@@ -237,6 +250,43 @@ class HelloScene(
         text = "Ablagestapel",
         font = Font(size = 22, color = Color.WHITE),
         alignment = Alignment.CENTER
+    )
+
+    /** Confirmation dialog for Konkurrenz ausbremsen. */
+    private val konkurrenzDialog = Pane<ComponentView>(
+        posX = 720,
+        posY = 220,
+        width = 480,
+        height = 170
+    ).apply {
+        visual = ColorVisual(r = 235, g = 245, b = 225)
+        isVisible = false
+    }
+
+    private val konkurrenzMessage = Label(
+        posX = 20,
+        posY = 15,
+        width = 440,
+        height = 75,
+        text = "",
+        alignment = Alignment.CENTER,
+        font = Font(size = 18)
+    )
+
+    private val abbrechenButton = Button(
+        posX = 30,
+        posY = 105,
+        width = 190,
+        height = 45,
+        text = "Abbrechen"
+    )
+
+    private val bestaetigenButton = Button(
+        posX = 260,
+        posY = 105,
+        width = 190,
+        height = 45,
+        text = "Bestätigen"
     )
 
     //zeigt welcher Spieler als Nächstes dran ist
@@ -860,42 +910,7 @@ class HelloScene(
 
     }*/
 
-    /** Confirmation dialog for Konkurrenz ausbremsen. */
-    private val konkurrenzDialog = Pane<ComponentView>(
-        posX = 720,
-        posY = 220,
-        width = 480,
-        height = 170
-    ).apply {
-        visual = ColorVisual(235, 245, 225)
-        isVisible = false
-    }
 
-    private val konkurrenzMessage = Label(
-        posX = 20,
-        posY = 15,
-        width = 440,
-        height = 75,
-        text = "",
-        alignment = Alignment.CENTER,
-        font = Font(18)
-    )
-
-    private val abbrechenButton = Button(
-        posX = 30,
-        posY = 105,
-        width = 190,
-        height = 45,
-        text = "Abbrechen"
-    )
-
-    private val bestaetigenButton = Button(
-        posX = 260,
-        posY = 105,
-        width = 190,
-        height = 45,
-        text = "Bestätigen"
-    )
 
     /** Shows a confirmation dialog before discarding an opponent's research card. */
     /** Shows a confirmation dialog before discarding an opponent's research card. */
@@ -903,6 +918,7 @@ class HelloScene(
         opponent: Faculty,
         area: ResearchArea
     ) {
+        konkurrenzInstructionLabel.isVisible = false
         konkurrenzMessage.text =
             "Oberste Karte von $area abwerfen?"
 
@@ -951,6 +967,7 @@ class HelloScene(
         }
 
         konkurrenzSelectionActive = true
+        konkurrenzInstructionLabel.isVisible = true
     }
 
     /**
@@ -997,6 +1014,7 @@ class HelloScene(
      * Cancels the opponent selection and restores the action controls.
      */
     private fun cancelKonkurrenzSelection() {
+        konkurrenzInstructionLabel.isVisible = false
         konkurrenzSelectionActive = false
         konkurrenzDialog.isVisible = false
         aktionenButton.isDisabled = false
@@ -1037,6 +1055,12 @@ class HelloScene(
         //Aktionsmenü und Knopf auf dem Spielfeld anzeigen
         addComponents(actionPanel.pane)
         addComponents(aktionenButton)
+
+        // Add the instruction label for selecting an opponent's research stack.
+        addComponents(konkurrenzInstructionLabel)
+
+
+
         // Protokollfeld vorbereiten
         protokollPanel.addAll(
             protokollTitel,

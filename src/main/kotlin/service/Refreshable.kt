@@ -43,8 +43,16 @@ interface Refreshable {
      */
     fun refreshHandCardViews() {}
 
+    /**
+     * Called when the draw stack changes.
+     * Updates the draw stack display in the GUI.
+     */
     fun refreshAfterDrawStackChanged() {}
 
+    /**
+     * Called when the discard stack changes.
+     * Updates the discard stack display in the GUI.
+     */
     fun refreshAfterDiscardStackChanged() {}
 
     /**
