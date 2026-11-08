@@ -262,7 +262,7 @@ class PlayerActionService(
      * Veröffentlicht mindestens zwei Karten mit passendem Forschungsbereich für 2 Aktionspunkte.
      * Die erste Publikation eines Bereichs bringt zusätzlich den einmaligen Bonuspunkt.
      */
-    fun kartePubliziueren(researchArea: ResearchArea) {
+    fun kartePublizieren(researchArea: ResearchArea) {
         /** Eine offene Strategieauswahl muss vor einer weiteren Aktion abgeschlossen werden. */
         if (istStrategieAnpassenAktiv()) {
             onAllRefreshables {
@@ -478,4 +478,3 @@ class PlayerActionService(
         return true
     }
 }
-

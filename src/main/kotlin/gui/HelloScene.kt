@@ -660,7 +660,7 @@ class HelloScene(
                         actionPanel.meldeFehler("Dieser Forschungsstapel ist leer.")
                     } else {
                         cancelPublicationSelection()
-                        rootService.playerActionService.kartePubliziueren(area)
+                        rootService.playerActionService.kartePublizieren(area)
                     }
                 }
             }

@@ -35,7 +35,7 @@ class PlayerActionServiceTest {
             }
         })
 
-        rootService.playerActionService.kartePubliziueren(ResearchArea.AI)
+        rootService.playerActionService.kartePublizieren(ResearchArea.AI)
 
         assertTrue(faculty.researchActivity.getValue(ResearchArea.AI).isEmpty())
         assertEquals(cards, faculty.publications)
@@ -58,7 +58,7 @@ class PlayerActionServiceTest {
         game.faculties.add(faculty)
         rootService.currentGame = game
 
-        rootService.playerActionService.kartePubliziueren(ResearchArea.AI)
+        rootService.playerActionService.kartePublizieren(ResearchArea.AI)
 
         assertEquals(2, faculty.actionPoints)
         assertTrue(faculty.publications.isEmpty())
@@ -77,7 +77,7 @@ class PlayerActionServiceTest {
         game.faculties.add(faculty)
         rootService.currentGame = game
 
-        rootService.playerActionService.kartePubliziueren(ResearchArea.AI)
+        rootService.playerActionService.kartePublizieren(ResearchArea.AI)
 
         assertEquals(2, faculty.actionPoints)
         assertEquals(listOf(card), faculty.researchActivity.getValue(ResearchArea.AI))
@@ -100,14 +100,14 @@ class PlayerActionServiceTest {
         game.faculties.add(faculty)
         rootService.currentGame = game
 
-        rootService.playerActionService.kartePubliziueren(ResearchArea.AI)
+        rootService.playerActionService.kartePublizieren(ResearchArea.AI)
 
         assertEquals(2, faculty.actionPoints)
         assertTrue(faculty.publications.isEmpty())
 
         val secondAiCard = ResearchCard(ResearchArea.AI, ResearchTopic.THREE)
         faculty.researchActivity.getValue(ResearchArea.AI).push(secondAiCard)
-        rootService.playerActionService.kartePubliziueren(ResearchArea.AI)
+        rootService.playerActionService.kartePublizieren(ResearchArea.AI)
 
         assertEquals(0, faculty.actionPoints)
         assertEquals(listOf(firstAiCard, secondAiCard), faculty.publications)
@@ -137,7 +137,7 @@ class PlayerActionServiceTest {
             }.forEach(faculty::addResearch)
             rootService.currentGame = game
 
-            rootService.playerActionService.kartePubliziueren(ResearchArea.AI)
+            rootService.playerActionService.kartePublizieren(ResearchArea.AI)
 
             assertEquals(expectedPoints, faculty.researchPoints)
         }
@@ -155,7 +155,7 @@ class PlayerActionServiceTest {
         game.faculties.add(faculty)
         rootService.currentGame = game
 
-        rootService.playerActionService.kartePubliziueren(ResearchArea.AI)
+        rootService.playerActionService.kartePublizieren(ResearchArea.AI)
 
         assertEquals(1, faculty.actionPoints)
         assertEquals(listOf(card), faculty.researchActivity.getValue(ResearchArea.AI))
