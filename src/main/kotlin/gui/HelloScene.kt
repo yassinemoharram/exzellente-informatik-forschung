@@ -330,6 +330,98 @@ class HelloScene(
     ).apply {
         isVisible = false
     }
+    /** Start of the scene */
+
+    init {
+
+        background = ImageVisual("poker_table_background.jpg")
+
+        addComponents(centralLiteratureLabel)
+
+        /** Display the current player's action points*/
+        addComponents(actionPointsLabel)
+
+        /** The middle row with test cards */
+        refreshLiteratureCards()
+
+        addComponents(area)
+
+        /** Display the deck labels */
+        addComponents(drawDeckLabel, discardDeckLabel)
+
+        /** Add the draw stack layers */
+        addComponents(*stackView.views.toTypedArray())
+
+        /** Add the discard stack layers */
+        addComponents(*stackView.discardViews.toTypedArray())
+
+        /** Update both stack thicknesses */
+        stackView.refresh()
+
+        /** Display the top discarded card */
+        refreshDiscardStackView()
+
+
+        /**Aktionsmenü und Knopf auf dem Spielfeld anzeigen*/
+        addComponents(actionPanel.pane)
+        addComponents(aktionenButton)
+
+        /** Add the instruction label for selecting an opponent's research stack*/
+        addComponents(konkurrenzInstructionLabel)
+
+
+
+        /** Protokollfeld vorbereiten*/
+        protokollPanel.addAll(
+            protokollTitel,
+            protokollText
+        )
+
+        /** Protokollfeld und Button auf dem Spielfeld anzeigen*/
+        addComponents(protokollPanel)
+        addComponents(protokollButton)
+
+        /** Vorhandene Einträge anzeigen*/
+        aktualisiereProtokoll()
+
+        konkurrenzDialog.addAll(
+            konkurrenzMessage,
+            abbrechenButton,
+            bestaetigenButton
+        )
+
+        addComponents(konkurrenzDialog)
+
+        /**Bereit-Knopf zum Spielfeld hinzufügen*/
+        addComponents(bereitHinweis, bereitErklaerung, bereitButton)
+
+        /**Wenn der neue Spieler bereit ist*/
+        bereitButton.onMouseClicked = {
+            //Handkarten wieder anzeigen
+            handkartenSichtbar = true
+            refreshHandCardViews()
+
+            //Bereit-Knopf ausblenden
+            bereitHinweis.isVisible = false
+            bereitErklaerung.isVisible = false
+            bereitButton.isVisible = false
+
+            //Aktionen wieder erlauben
+            aktionenButton.isDisabled = false
+        }
+
+        actionPanel.onKonkurrenzAusbremsenRequested = {
+            startKonkurrenzSelection()
+        }
+        actionPanel.onKartenPublizierenRequested = {
+            startPublicationSelection()
+        }
+
+        rootService.addRefreshable(this)
+
+
+    }
+
     /** Updates the visible discard card without briefly showing the previous card. */
     private fun refreshDiscardStackView() {
         stackView.refreshDiscardStack()
@@ -420,7 +512,7 @@ class HelloScene(
 
 
 
-        /** Central literature (the row of cards in the middle) */
+    /** Central literature (the row of cards in the middle) */
 
 
     /** Redraws the middle row: old pictures out, new pictures in. */
@@ -904,9 +996,9 @@ class HelloScene(
      * For the real turn change use [setActivePlayer].
 
     fun setPlayer1Active(isActive: Boolean) {
-        playerAreaViews.forEachIndexed { index, view ->
-            view.updateActiveHighlight(index == 0 && isActive)
-        }
+    playerAreaViews.forEachIndexed { index, view ->
+    view.updateActiveHighlight(index == 0 && isActive)
+    }
 
     }*/
 
@@ -1020,97 +1112,6 @@ class HelloScene(
         aktionenButton.isDisabled = false
     }
 
-    /** Start of the scene */
-
-    init {
-
-        background = ImageVisual("poker_table_background.jpg")
-
-        addComponents(centralLiteratureLabel)
-
-        // Display the current player's action points
-        addComponents(actionPointsLabel)
-
-        // The middle row with test cards (not part of US-7)
-        refreshLiteratureCards()
-
-        addComponents(area)
-
-        // Display the deck labels.
-        addComponents(drawDeckLabel, discardDeckLabel)
-
-        // Add the draw stack layers.
-        addComponents(*stackView.views.toTypedArray())
-
-        // Add the discard stack layers.
-        addComponents(*stackView.discardViews.toTypedArray())
-
-        // Update both stack thicknesses.
-        stackView.refresh()
-
-        // Display the top discarded card.
-        refreshDiscardStackView()
-
-
-        //Aktionsmenü und Knopf auf dem Spielfeld anzeigen
-        addComponents(actionPanel.pane)
-        addComponents(aktionenButton)
-
-        // Add the instruction label for selecting an opponent's research stack.
-        addComponents(konkurrenzInstructionLabel)
-
-
-
-        // Protokollfeld vorbereiten
-        protokollPanel.addAll(
-            protokollTitel,
-            protokollText
-        )
-
-        // Protokollfeld und Button auf dem Spielfeld anzeigen
-        addComponents(protokollPanel)
-        addComponents(protokollButton)
-
-        // Vorhandene Einträge anzeigen
-        aktualisiereProtokoll()
-
-        konkurrenzDialog.addAll(
-            konkurrenzMessage,
-            abbrechenButton,
-            bestaetigenButton
-        )
-
-        addComponents(konkurrenzDialog)
-
-        //Bereit-Knopf zum Spielfeld hinzufügen
-        addComponents(bereitHinweis, bereitErklaerung, bereitButton)
-
-        //Wenn der neue Spieler bereit ist
-        bereitButton.onMouseClicked = {
-            //Handkarten wieder anzeigen
-            handkartenSichtbar = true
-            refreshHandCardViews()
-
-            //Bereit-Knopf ausblenden
-            bereitHinweis.isVisible = false
-            bereitErklaerung.isVisible = false
-            bereitButton.isVisible = false
-
-            //Aktionen wieder erlauben
-            aktionenButton.isDisabled = false
-        }
-
-        actionPanel.onKonkurrenzAusbremsenRequested = {
-            startKonkurrenzSelection()
-        }
-        actionPanel.onKartenPublizierenRequested = {
-            startPublicationSelection()
-        }
-
-        rootService.addRefreshable(this)
-
-
-    }
     /** Constants */
     private companion object {
         const val SCENE_WIDTH = 1920
