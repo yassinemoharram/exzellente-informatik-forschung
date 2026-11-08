@@ -1,5 +1,6 @@
 package gui
 
+import tools.aqua.bgw.core.Alignment
 import tools.aqua.bgw.core.Color
 import entity.Faculty
 import entity.ResearchArea
@@ -137,7 +138,22 @@ class PlayerAreaView(
                 font = Font(size = 20,LABEL_GOLD)
             )
         }
-
+    /** Small badge in the top-right corner of every research stack with its card count. */
+    private val researchCountLabels: Map<ResearchArea, Label> =
+        ResearchArea.entries.withIndex().associate { (index, area) ->
+            area to Label(
+                text = "",
+                width = COUNT_LABEL_WIDTH,
+                height = COUNT_LABEL_HEIGHT,
+                posX = STACKS_START_X + index * (STACK_WIDTH + STACK_GAP) +
+                        STACK_WIDTH - COUNT_LABEL_WIDTH,
+                posY = STACKS_Y + COUNT_LABEL_OFFSET_Y,
+                alignment = Alignment.CENTER,
+                font = Font(14, LABEL_GOLD)
+            ).apply {
+                visual = COUNT_BACKGROUND
+            }
+        }
     /** The empty see-through slot behind the published cards (wide, on the right side). */
     val publishArea = CardStack<CardView>(
         posX = PUBLISH_X,
@@ -176,6 +192,7 @@ class PlayerAreaView(
             }
         }
         researchLabels.values.forEach { container.add(it) }
+        researchCountLabels.values.forEach { container.add(it) }
         publicationSuitButtons.values.forEach { container.add(it) }
         container.add(publishArea)
         container.add(publishLabel)
@@ -227,7 +244,7 @@ class PlayerAreaView(
             stack.clear()
             faculty.researchActivity.getValue(area).forEach { stack.add(faceUp(it)) }
         }
-
+        updateResearchCounts()
         refreshPublished()
         refreshHiddenHand()
     }
@@ -235,7 +252,13 @@ class PlayerAreaView(
     // ------------------------------------------------------------------
     // Private helpers
     // ------------------------------------------------------------------
-
+    /** Writes the number of cards of every research stack into its count label. */
+    private fun updateResearchCounts() {
+        researchCountLabels.forEach { (area, label) ->
+            val count = faculty.researchActivity.getValue(area).size
+            label.text = if (count == 1) "1" else "$count"
+        }
+    }
     /** A card lying face up, as big as a stack. */
     private fun faceUp(card: ResearchCard) = CardView(
         width = STACK_WIDTH,
@@ -357,5 +380,11 @@ class PlayerAreaView(
         /** Big when active, small when not. */
         fun scaleFor(isActive: Boolean): Double =
             if (isActive) ACTIVE_SCALE else INACTIVE_SCALE
+
+        /**Card counter badge on every research stack */
+        const val COUNT_LABEL_WIDTH = 36
+        const val COUNT_LABEL_HEIGHT = 22
+        const val COUNT_LABEL_OFFSET_Y = 30
+        val COUNT_BACKGROUND = ColorVisual(14, 22, 40, 220)
     }
 }
