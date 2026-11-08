@@ -87,6 +87,21 @@ class konkurrenzAusbremsenTest {
     }
 
     /**
+     * Checks that the action fails when no game is active.
+     */
+    @Test
+    fun testNoActiveGame() {
+        rootService.currentGame = null
+
+        assertThrows(IllegalStateException::class.java) {
+            rootService.playerActionService.konkurrenzAusbremsen(
+                opponent,
+                area
+            )
+        }
+    }
+
+    /**
      * Checks that an empty research stack is rejected.
      */
     @Test
