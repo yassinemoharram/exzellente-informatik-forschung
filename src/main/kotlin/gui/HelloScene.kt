@@ -880,8 +880,10 @@ class HelloScene(
         }
 
         val currentFaculty = faculties.getOrNull(activeIndex) ?: return
-        if (currentFaculty.researchActivity.values.none { it.isNotEmpty() }) {
-            actionPanel.meldeFehler("Du hast keine Karten zum Publizieren.")
+        if (!rootService.playerActionService.hasResearchToPublish(currentFaculty)) {
+            actionPanel.meldeFehler(
+                "Du brauchst mindestens zwei Karten desselben Forschungsbereichs, um zu publizieren."
+            )
             return
         }
 
