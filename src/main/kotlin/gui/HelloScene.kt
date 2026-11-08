@@ -135,8 +135,17 @@ class HelloScene(
         font = Font(20)
     ).apply {
         onMouseClicked = {
-            //Panel öffnen oder wieder schließen
-            actionPanel.pane.isVisible = !actionPanel.pane.isVisible
+            val oeffnen = !actionPanel.pane.isVisible
+
+            // Spielprotokoll schließen, wenn das Aktionsmenü geöffnet wird
+            protokollPanel.isVisible = false
+
+            // Aktionsmenü anzeigen oder schließen
+            actionPanel.pane.isVisible = oeffnen
+
+            if (oeffnen) {
+                actionPanel.pane.toFront()
+            }
         }
     }
 
@@ -146,23 +155,25 @@ class HelloScene(
     // NEU: Protokollfeld
     private val protokollPanel = Pane<ComponentView>(
         posX = 25,
-        posY = 285,
-        width = 460,
-        height = 320
+        posY = 690,
+        width = 390,
+        height = 330
     ).apply {
         visual = ColorVisual(235, 245, 225)
         isVisible = false
     }
 
     private val protokollTitel = Label(
-        posX = 15,
+        posX = 0,
         posY = 10,
-        width = 430,
+        width = 390,
         height = 40,
         text = "Spielprotokoll",
-        font = Font(22),
+        font = Font(20),
         alignment = Alignment.CENTER
     )
+
+    private val protokollEintraege = mutableListOf<Label>()
 
     private val protokollText = Label(
         posX = 15,
@@ -171,7 +182,6 @@ class HelloScene(
         height = 250,
         text = "Noch keine Aktionen vorhanden.",
         font = Font(15),
-        isWrapText = true,
         alignment = Alignment.TOP_LEFT
     )
 
@@ -184,11 +194,15 @@ class HelloScene(
         font = Font(20)
     ).apply {
         onMouseClicked = {
-            protokollPanel.isVisible = !protokollPanel.isVisible
+            val oeffnen = !protokollPanel.isVisible
 
-            if (protokollPanel.isVisible) {
+            if (oeffnen) {
+                actionPanel.pane.isVisible = false
                 aktualisiereProtokoll()
+                protokollPanel.toFront()
             }
+
+            protokollPanel.isVisible = oeffnen
         }
     }
 
@@ -657,19 +671,35 @@ class HelloScene(
     }
     /**
      * Zeigt die letzten acht Aktionen im Protokollfeld.
+     * Jede Aktion wird in einer eigenen Zeile dargestellt.
      */
     private fun aktualisiereProtokoll() {
         val eintraege = rootService.actionLogService.getEntries()
+        val letzteEintraege = eintraege.takeLast(8)
 
+        // Alte Einträge entfernen
+        protokollEintraege.forEach { protokollPanel.remove(it) }
+        protokollEintraege.clear()
 
-        protokollText.text = if (eintraege.isEmpty()) {
-            "Noch keine Aktionen vorhanden."
-        } else {
-            eintraege.takeLast(8)
-                .mapIndexed { index, eintrag ->
-                    "${eintraege.size - minOf(eintraege.size, 8) + index + 1}. $eintrag"
-                }
-                .joinToString("\n")
+        // Platzhalter nur anzeigen, wenn das Protokoll leer ist
+        protokollText.isVisible = letzteEintraege.isEmpty()
+
+        letzteEintraege.forEachIndexed { index, eintrag ->
+            val nummer = eintraege.size - letzteEintraege.size + index + 1
+
+            val zeile = Label(
+                posX = 15,
+                posY = 55 + index * 32,
+                width = 360,
+                height = 30,
+                text = "$nummer. $eintrag",
+                font = Font(16),
+                isWrapText = true,
+                alignment = Alignment.TOP_LEFT
+            )
+
+            protokollEintraege.add(zeile)
+            protokollPanel.add(zeile)
         }
     }
 
