@@ -208,6 +208,8 @@ class AdvanceResearchTest {
 
         // Das ursprüngliche erste Kartenobjekt wurde entfernt.
         assertFalse(game.centralLiterature.any { it === oldCards[0] })
+        assertSame(oldCards[0], game.discardStack.peek())
+        assertEquals(1, game.discardStack.size)
 
         // Die bisherige zweite Karte ist jetzt die erste.
         assertSame(oldCards[1], game.centralLiterature[0])
