@@ -368,6 +368,12 @@ class PlayerAreaView(
         val SLOT_VISUAL = ColorVisual(255, 255, 255, 40)
         val INNER_PANEL = ColorVisual(14, 22, 40, 225)
 
+        //Card counter badge on every research stack
+        const val COUNT_LABEL_WIDTH = 36
+        const val COUNT_LABEL_HEIGHT = 22
+        const val COUNT_LABEL_OFFSET_Y = 30
+        val COUNT_BACKGROUND = ColorVisual(14, 22, 40, 220)
+
         /** Where the top-left corner of the (unscaled) pane must be so its CENTER is on the seat. */
         fun topLeft(seat: PlayerAreaPosition): Pair<Double, Double> {
             val center = SEAT_CENTERS.getValue(seat)
@@ -380,11 +386,5 @@ class PlayerAreaView(
         /** Big when active, small when not. */
         fun scaleFor(isActive: Boolean): Double =
             if (isActive) ACTIVE_SCALE else INACTIVE_SCALE
-
-        /**Card counter badge on every research stack */
-        const val COUNT_LABEL_WIDTH = 36
-        const val COUNT_LABEL_HEIGHT = 22
-        const val COUNT_LABEL_OFFSET_Y = 30
-        val COUNT_BACKGROUND = ColorVisual(14, 22, 40, 220)
     }
 }
