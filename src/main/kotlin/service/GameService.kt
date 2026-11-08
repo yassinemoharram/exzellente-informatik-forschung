@@ -88,8 +88,6 @@ class GameService(
                 opponent.researchActivity.values.any { it.isNotEmpty() }
             }
 
-        // TODO: Add a publish check here too if publishing is implemented:*/
-        /** ap >= 2 && faculty.researchActivity.values.any { it.size >= 2 }*/
 
         return !(canDraw || canPlayFromHand || canUseLiterature || canSlowOpponent)
     }
