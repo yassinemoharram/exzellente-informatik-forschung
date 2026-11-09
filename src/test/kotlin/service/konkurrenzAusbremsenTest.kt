@@ -10,7 +10,10 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.util.Stack
 
-class konkurrenzAusbremsenTest {
+/**
+ * Prüft die Regeln und Zustandsänderungen der Aktion „Konkurrenz ausbremsen“.
+ */
+class KonkurrenzAusbremsenTest {
 
     private lateinit var rootService: RootService
     private lateinit var game: FacultyGame
@@ -19,6 +22,7 @@ class konkurrenzAusbremsenTest {
 
     private val area = ResearchArea.AI
 
+    /** Erstellt vor jedem Test ein Spiel mit drei Fakultäten und zwei Aktionspunkten. */
     @BeforeEach
     fun setup() {
         rootService = RootService()
@@ -34,7 +38,7 @@ class konkurrenzAusbremsenTest {
         rootService.currentGame = game
 
         opponent = game.faculties[1]
-        researchStack = opponent.researchActivity[area]!!
+        researchStack = opponent.researchActivity.getValue(area)
     }
 
     /**
@@ -42,6 +46,7 @@ class konkurrenzAusbremsenTest {
      */
     @Test
     fun testRemovesTopCard() {
+        rootService.addRefreshable(object : Refreshable {})
         val firstCard = ResearchCard(
             area,
             ResearchTopic.entries.first()

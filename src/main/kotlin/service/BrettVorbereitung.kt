@@ -8,9 +8,10 @@ import entity.ResearchTopic
 
 
 
-/*Diese Funktion bereitet das Spielbrett vor, indem es die Handkarten austeilt, das Deck vorbereitet,
-die alten Daten zurück setzt, und das board zurück setzt*/
-class  BrettVorbereitung {
+/**
+ * Erstellt ein neues Spielbrett mit Fakultäten, Kartenstapel und ausgeteilten Handkarten.
+ */
+class BrettVorbereitung {
     val facultyGame = FacultyGame() 
     /**wenn die liste der Spielernamen leer ist, wird eine Ausnahme ausgelöst.*/
     fun prepareBoard(playerNames: List<String>) { 
@@ -67,5 +68,6 @@ class  BrettVorbereitung {
             ResearchTopic.entries.map { topic -> ResearchCard(area, topic) }
         } 
 
-    fun shuffleDeck(deck: List<ResearchCard>): List<ResearchCard> = deck.shuffled() 
-} 
+    /** Gibt eine zufällige Reihenfolge der Karten zurück, ohne das ursprüngliche Deck zu verändern. */
+    fun shuffleDeck(deck: List<ResearchCard>): List<ResearchCard> = deck.shuffled()
+}

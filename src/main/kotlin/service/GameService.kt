@@ -6,6 +6,7 @@ import entity.FacultyGame
 /**
  * Manages player turns, action points and the endgame.
  */
+@Suppress("TooManyFunctions") // These operations form the public game-turn service API.
 class GameService(
     private val rootService: RootService
 ) : AbstractRefreshingService() {

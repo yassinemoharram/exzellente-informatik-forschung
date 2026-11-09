@@ -6,6 +6,9 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
+/**
+ * Prüft die Aktionspunkte, Zugwechsel und Endbedingungen des Spielablaufs.
+ */
 class SpielablaufServiceTest {
 
     private lateinit var rootService: RootService

@@ -30,6 +30,7 @@ import tools.aqua.bgw.animation.DelayAnimation
  * - The other players only show their hand face-down inside their own area.
  * - When the turn changes ([setActivePlayer]) all areas jump to new seats.
  */
+@Suppress("TooManyFunctions") // Scene callbacks and UI actions belong to this single game scene.
 class HelloScene(
     private val rootService: RootService
 ) : BoardGameScene(), Refreshable {
@@ -350,10 +351,10 @@ class HelloScene(
         addComponents(drawDeckLabel, discardDeckLabel)
 
         /** Add the draw stack layers */
-        addComponents(*stackView.views.toTypedArray())
+        stackView.views.forEach { addComponents(it) }
 
         /** Add the discard stack layers */
-        addComponents(*stackView.discardViews.toTypedArray())
+        stackView.discardViews.forEach { addComponents(it) }
 
         /** Update both stack thicknesses */
         stackView.refresh()
@@ -1080,7 +1081,8 @@ class HelloScene(
             return
         }
 
-        val currentFaculty = faculties.getOrNull(activeIndex) ?: return
+        if (activeIndex !in faculties.indices) return
+        val currentFaculty = faculties[activeIndex]
         if (!rootService.playerActionService.hasResearchToPublish(currentFaculty)) {
             actionPanel.meldeFehler(
                 "Du brauchst mindestens zwei Karten desselben Forschungsbereichs, um zu publizieren."

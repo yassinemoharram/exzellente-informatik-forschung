@@ -5,6 +5,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+/**
+ * Prüft das Hinzufügen von Forschungskarten und das Zurücksetzen der Aktionspunkte.
+ */
 class FacultyTest {
     private lateinit var faculty: Faculty
     private lateinit var card : ResearchCard

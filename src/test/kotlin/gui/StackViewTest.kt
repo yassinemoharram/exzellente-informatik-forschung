@@ -16,11 +16,15 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
+/**
+ * Prüft die Darstellung und Aktualisierung des Ablagestapels.
+ */
 class StackViewTest {
 
     private lateinit var game: FacultyGame
     private lateinit var stackView: StackView
 
+    /** Erstellt vor jedem Test ein neues Spiel und die zugehörige Stapelansicht. */
     @BeforeTest
     fun setUp() {
         val rootService = RootService()
@@ -29,6 +33,7 @@ class StackViewTest {
         stackView = StackView(rootService, CardImageLoader())
     }
 
+    /** Die oberste Ablagekarte wird angezeigt und ihre Ansicht bei Änderungen wiederverwendet. */
     @Test
     fun refreshDiscardStackShowsTopCardAndReusesCardView() {
         /* Beim Aktualisieren auf eine neue oberste Karte bleibt die angezeigte Ansicht erhalten. */
@@ -48,6 +53,7 @@ class StackViewTest {
         assertEquals(200, (cardView.frontVisual as ImageVisual).offsetY)
     }
 
+    /** Eine zuvor sichtbare Karte wird entfernt, sobald der Ablagestapel leer ist. */
     @Test
     fun refreshDiscardStackRemovesDisplayedCardWhenStackIsEmpty() {
         /* Bei einem leeren Ablagestapel darf die vorherige Karte nicht sichtbar bleiben. */
@@ -61,6 +67,7 @@ class StackViewTest {
         assertNull(stackView.discardCardView)
     }
 
+    /** Die Stapelansicht wechselt nur bei geänderter Stapeldicke zur passenden Ebene. */
     @Test
     fun refreshDiscardStackLevelUpdatesOnlyWhenStackThicknessChanges() {
         /* Ab elf Karten wechselt die Stapeldicke von der 20er- zur 40er-Ebene. */

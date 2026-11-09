@@ -8,8 +8,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
+/**
+ * Prüft das Erzeugen, Mischen und Austeilen der Spielkarten.
+ */
 class BrettVorbereitungTest {
 
+    /** Das Deck enthält jede Kombination aus Forschungsbereich und Thema in Enum-Reihenfolge. */
     @Test
     fun generateDeckCreatesEveryCardInEnumOrder() {
         val preparation = BrettVorbereitung()
@@ -22,6 +26,7 @@ class BrettVorbereitungTest {
         assertEquals(expectedDeck.size, preparation.generateDeck().toSet().size)
     }
 
+    /** Das Mischen erhält alle Karten und verändert die ursprüngliche Liste nicht. */
     @Test
     fun shuffleDeckPreservesCardsAndDoesNotChangeOriginalDeck() {
         val preparation = BrettVorbereitung()
@@ -35,6 +40,7 @@ class BrettVorbereitungTest {
         assertEquals(originalDeck.toSet(), shuffledDeck.toSet())
     }
 
+    /** Für alle Spieler werden fünf Handkarten ausgeteilt und die übrigen Karten bleiben erhalten. */
     @Test
     fun prepareBoardCreatesFacultiesDealsFiveCardsAndKeepsRemainingCards() {
         val preparation = BrettVorbereitung()
@@ -58,6 +64,7 @@ class BrettVorbereitungTest {
 
     }
 
+    /** Ein Spiel ohne Spielernamen wird abgelehnt. */
     @Test
     fun prepareBoardRejectsEmptyPlayerList() {
         val preparation = BrettVorbereitung()
@@ -67,6 +74,7 @@ class BrettVorbereitungTest {
         }
     }
 
+    /** Eine Spielerzahl, für die nicht genügend Startkarten existieren, wird abgelehnt. */
     @Test
     fun prepareBoardRejectsMorePlayersThanAvailableCardsAllow() {
         val preparation = BrettVorbereitung()

@@ -9,6 +9,7 @@ import entity.ResearchTopic
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -20,6 +21,9 @@ import kotlin.test.assertTrue
  * the game has finished.
  */
 class GameServiceTest {
+    private lateinit var rootService: RootService
+    private lateinit var game: FacultyGame
+    private fun card() = ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
 
     /**
      * Sets the current player's remaining action points to zero.
@@ -32,14 +36,42 @@ class GameServiceTest {
         game.faculties[game.facultyAtTurn].actionPoints = 0
     }
 
-    private lateinit var rootService: RootService
-    private lateinit var game: FacultyGame
-    private fun card() = ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
     /** Runs before every test, so each test starts with a fresh game. */
     @BeforeTest
     fun setUp() {
         rootService = RootService()
         game = FacultyGame()
+    }
+
+    /**
+     * Service methods that require an active game fail explicitly when none is set.
+     */
+    @Test
+    fun currentFacultyRequiresAnActiveGame() {
+        assertFailsWith<IllegalStateException> {
+            rootService.gameService.getCurrentFaculty()
+        }
+    }
+
+    /**
+     * Ending a turn is rejected for an invalid player count or while an action remains possible.
+     */
+    @Test
+    fun finishTurnRejectsInvalidPlayerCountAndAvailableActions() {
+        game.faculties.add(Faculty("Only player"))
+        game.faculties[0].actionPoints = 0
+        rootService.currentGame = game
+        assertFailsWith<IllegalArgumentException> {
+            rootService.gameService.finishTurn()
+        }
+
+        val playableGame = FacultyGame()
+        val currentFaculty = setupGame(rootService, playableGame, 1)
+        playableGame.drawStack.push(card())
+        assertEquals(currentFaculty, rootService.gameService.getCurrentFaculty())
+        assertFailsWith<IllegalArgumentException> {
+            rootService.gameService.finishTurn()
+        }
     }
 
     /**
