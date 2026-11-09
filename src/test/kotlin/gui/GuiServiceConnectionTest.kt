@@ -7,6 +7,9 @@ import service.BrettVorbereitung
 import service.Refreshable
 import service.RootService
 
+/**
+ * Prüft die Verbindung zwischen vorbereiteten Spieldaten, Services und GUI-Callbacks.
+ */
 class GuiServiceConnectionTest {
 
     /**
@@ -50,6 +53,7 @@ class GuiServiceConnectionTest {
         val rootService = RootService()
         val game = FacultyGame()
         rootService.currentGame = game
+        rootService.addRefreshable(object : Refreshable {})
 
         game.faculties.add(entity.Faculty("Mohamed"))
         game.faculties.add(entity.Faculty("Berke"))

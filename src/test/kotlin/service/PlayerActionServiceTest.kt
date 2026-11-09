@@ -43,6 +43,7 @@ class PlayerActionServiceTest {
                 refreshCalled = true
             }
         })
+        rootService.addRefreshable(object : Refreshable {})
 
         rootService.playerActionService.kartePublizieren(ResearchArea.AI)
 
@@ -85,6 +86,7 @@ class PlayerActionServiceTest {
         faculty.addResearch(card)
         game.faculties.add(faculty)
         rootService.currentGame = game
+        rootService.addRefreshable(object : Refreshable {})
 
         rootService.playerActionService.kartePublizieren(ResearchArea.AI)
 
@@ -95,6 +97,7 @@ class PlayerActionServiceTest {
         assertTrue(rootService.actionLogService.getEntries().isEmpty())
     }
 
+    /** Forschung ist erst möglich, wenn zwei Karten desselben Bereichs im Forschungsstapel liegen. */
     @Test
     fun hasResearchToPublishRequiresTwoCardsOfSameArea() {
         val rootService = RootService()
@@ -178,6 +181,7 @@ class PlayerActionServiceTest {
         faculty.addResearch(card)
         game.faculties.add(faculty)
         rootService.currentGame = game
+        rootService.addRefreshable(object : Refreshable {})
 
         rootService.playerActionService.kartePublizieren(ResearchArea.AI)
 
@@ -209,6 +213,7 @@ class PlayerActionServiceTest {
 
         game.centralLiterature.add(card)
         rootService.currentGame = game
+        rootService.addRefreshable(object : Refreshable {})
 
         rootService.playerActionService.useLiterature(0)
 
@@ -247,7 +252,7 @@ class PlayerActionServiceTest {
         // Bei fehlgeschlagener Aktion darf sich nichts ändern.
         assertEquals(1, faculty.actionPoints)
         assertEquals(1, game.centralLiterature.size)
-        assertTrue(faculty.researchActivity[ResearchArea.AI]!!.isEmpty())
+        assertTrue(faculty.researchActivity.getValue(ResearchArea.AI).isEmpty())
     }
 
     /**
@@ -340,5 +345,167 @@ class PlayerActionServiceTest {
         assertEquals(1, game.centralLiterature.size)
         assertSame(card, game.centralLiterature[0])
         assertTrue(faculty.researchActivity.values.all { it.isEmpty() })
+    }
+
+    /**
+     * Fehlende Spiele werden bei Aktionen mit Fehlermeldung abgelehnt;
+     * Aktionen ohne Fehlermeldungs-API werfen weiterhin eine Exception.
+     */
+    @Test
+    fun actionsWithoutGameAreRejectedAndReported() {
+        val rootService = RootService()
+        var errorMessage: String? = null
+        rootService.addRefreshables(
+            object : Refreshable {},
+            object : Refreshable {
+                override fun meldeFehler(message: String) {
+                    errorMessage = message
+                }
+            }
+        )
+        val service = rootService.playerActionService
+        val card = ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
+
+        service.neueIdeenGewinnen()
+        assertEquals("Es wurde noch kein Spiel gestartet.", errorMessage)
+
+        service.kartePublizieren(ResearchArea.AI)
+        assertEquals("Es wurde noch kein Spiel gestartet.", errorMessage)
+        assertNull(service.starteStrategieAnpassen(card))
+        assertEquals("Es wurde noch kein Spiel gestartet.", errorMessage)
+        assertFalse(service.beendeStrategieAnpassen(card))
+        assertEquals("Es wurde noch kein Spiel gestartet.", errorMessage)
+        assertFalse(service.istStrategieAnpassenAktiv())
+
+        assertThrows(IllegalStateException::class.java) {
+            service.useLiterature(0)
+        }
+        assertThrows(IllegalStateException::class.java) {
+            service.discardCard(card)
+        }
+
+        val game = FacultyGame()
+        game.faculties.add(Faculty("Spieler 1"))
+        game.faculties.add(Faculty("Spieler 2"))
+        rootService.currentGame = game
+        assertFalse(service.beendeStrategieAnpassen(card))
+        assertEquals("Strategie anpassen wurde noch nicht gestartet.", errorMessage)
+    }
+
+    /**
+     * Strategie anpassen verhindert konkurrierende Aktionen, lehnt ungültige
+     * Karten- und Aktionspunktzustände ab und lässt sich anschließend beenden.
+     */
+    @Test
+    fun strategyLifecycleRejectsInvalidActionsAndCompletes() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        val faculty = Faculty("Spieler 1")
+        faculty.resetActionPoints()
+        game.faculties.add(faculty)
+        game.faculties.add(Faculty("Spieler 2"))
+        rootService.currentGame = game
+        val handCard = ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
+        val drawnCards = listOf(
+            ResearchCard(ResearchArea.SE, ResearchTopic.TWO),
+            ResearchCard(ResearchArea.SE, ResearchTopic.THREE)
+        )
+        faculty.handCards.add(handCard)
+        drawnCards.forEach(game.drawStack::push)
+        var errorMessage: String? = null
+        rootService.addRefreshables(
+            object : Refreshable {},
+            object : Refreshable {
+                override fun meldeFehler(message: String) {
+                    errorMessage = message
+                }
+            }
+        )
+        val service = rootService.playerActionService
+
+        assertEquals(drawnCards.reversed(), service.starteStrategieAnpassen(handCard))
+        assertNull(service.starteStrategieAnpassen(handCard))
+        assertEquals("Strategie anpassen läuft bereits.", errorMessage)
+        service.useLiterature(0)
+        service.kartePublizieren(ResearchArea.AI)
+        service.neueIdeenGewinnen()
+        assertEquals("Bitte zuerst Strategie anpassen beenden.", errorMessage)
+        assertFalse(service.beendeStrategieAnpassen(handCard))
+        assertEquals("Bitte wähle eine der zwei gezogenen Karten aus.", errorMessage)
+
+        faculty.actionPoints = 0
+        assertFalse(service.beendeStrategieAnpassen(drawnCards.last()))
+        assertEquals("Nicht genug AP vorhanden.", errorMessage)
+        faculty.actionPoints = 2
+        assertTrue(service.beendeStrategieAnpassen(drawnCards.first()))
+        assertTrue(faculty.handCards.contains(drawnCards.last()))
+        assertFalse(faculty.handCards.contains(drawnCards.first()))
+        assertFalse(service.istStrategieAnpassenAktiv())
+    }
+
+    /**
+     * Strategie anpassen lehnt fehlende Handkarten und einen zu kleinen
+     * Nachziehstapel ab, ohne den Spielzustand zu verändern.
+     */
+    @Test
+    fun startingStrategyRequiresHandCardAndTwoDrawCards() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        val faculty = Faculty("Spieler 1")
+        faculty.resetActionPoints()
+        game.faculties.add(faculty)
+        game.faculties.add(Faculty("Spieler 2"))
+        rootService.currentGame = game
+        var errorMessage: String? = null
+        rootService.addRefreshable(object : Refreshable {
+            override fun meldeFehler(message: String) {
+                errorMessage = message
+            }
+        })
+        val service = rootService.playerActionService
+        val handCard = ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
+
+        assertNull(service.starteStrategieAnpassen(handCard))
+        assertEquals("Bitte wähle eine Handkarte aus.", errorMessage)
+
+        faculty.handCards.add(handCard)
+        game.drawStack.push(ResearchCard(ResearchArea.SE, ResearchTopic.TWO))
+        assertNull(service.starteStrategieAnpassen(handCard))
+        assertEquals("Nicht genug Karten im Nachziehstapel.", errorMessage)
+        assertEquals(listOf(handCard), faculty.handCards)
+        assertTrue(game.discardStack.isEmpty())
+    }
+
+    /**
+     * Forschung verschiebt die Handkarte, ersetzt die älteste zentrale
+     * Literaturkarte, startet die Endphase und benachrichtigt alle Callbacks.
+     */
+    @Test
+    fun advanceResearchUpdatesFullLiteratureAndNotifiesRefreshables() {
+        val rootService = RootService()
+        val game = FacultyGame()
+        val faculty = Faculty("Spieler 1")
+        faculty.resetActionPoints()
+        game.faculties.add(faculty)
+        game.faculties.add(Faculty("Spieler 2"))
+        rootService.currentGame = game
+        val playedCard = ResearchCard(ResearchArea.AI, ResearchTopic.ACE)
+        faculty.handCards.add(playedCard)
+        val oldLiterature = List(6) { index ->
+            ResearchCard(ResearchArea.SE, ResearchTopic.entries[index])
+        }
+        game.centralLiterature.addAll(oldLiterature)
+        val replacement = ResearchCard(ResearchArea.IT_SECURITY, ResearchTopic.KING)
+        game.drawStack.push(replacement)
+        rootService.addRefreshable(object : Refreshable {})
+
+        rootService.playerActionService.advanceResearch(playedCard)
+
+        assertTrue(faculty.handCards.isEmpty())
+        assertEquals(listOf(playedCard), faculty.researchActivity.getValue(ResearchArea.AI))
+        assertEquals(oldLiterature.drop(1) + replacement, game.centralLiterature)
+        assertEquals(oldLiterature.first(), game.discardStack.peek())
+        assertEquals(1, faculty.actionPoints)
+        assertEquals(1, game.endgameTurnsLeft)
     }
 }

@@ -83,7 +83,7 @@ class AdvanceResearchTest {
         assertEquals(0, faculty.actionPoints)
         assertTrue(card in faculty.handCards)
         assertTrue(
-            faculty.researchActivity[ResearchArea.AI]!!.isEmpty()
+            faculty.researchActivity.getValue(ResearchArea.AI).isEmpty()
         )
     }
 
@@ -114,7 +114,7 @@ class AdvanceResearchTest {
 
         assertEquals(2, faculty.actionPoints)
         assertTrue(
-            faculty.researchActivity[ResearchArea.AI]!!.isEmpty()
+            faculty.researchActivity.getValue(ResearchArea.AI).isEmpty()
         )
     }
 
