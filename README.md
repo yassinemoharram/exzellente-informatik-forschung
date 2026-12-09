@@ -1,4 +1,4 @@
-# Exzellente Informatik-Forschung
+<img width="1257" height="700" alt="image" src="https://github.com/user-attachments/assets/bdf4fd56-4296-4a7f-97f6-a18d38429d88" /># Exzellente Informatik-Forschung
 
 **A Digital Strategy Card Game | Software Engineering Lab (SoPra) | TU Dortmund University**
 
@@ -6,7 +6,8 @@ A turn-based strategy card game developed collaboratively as part of the **Softw
 
 The project focuses on object-oriented software development, layered architecture, graphical user interfaces, automated testing, and collaborative development using agile methodologies.
 
-![Exzellente Informatik-Forschung – Title Screen](screenshots/title-screen.png)
+<img width="1257" height="700" alt="image" src="https://github.com/user-attachments/assets/70c33c73-1c7a-49f0-9c7f-6498f3dd5823" />
+
 
 ## Project Overview
 
