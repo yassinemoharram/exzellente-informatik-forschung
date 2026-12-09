@@ -1,4 +1,4 @@
-<img width="1257" height="700" alt="image" src="https://github.com/user-attachments/assets/bdf4fd56-4296-4a7f-97f6-a18d38429d88" /># Exzellente Informatik-Forschung
+# Exzellente Informatik-Forschung
 
 **A Digital Strategy Card Game | Software Engineering Lab (SoPra) | TU Dortmund University**
 
